@@ -53,6 +53,19 @@ const es: TranslationKeys = {
       gbk: 'GBK · Chino simplificado',
       cp858: 'CP858 · Latín 1 con €',
     },
+    push: {
+      label: 'Avisos de recibos',
+      off: 'Desactivados',
+      wecom: 'Bot de grupo de WeCom',
+      feishu: 'Bot de grupo de Feishu',
+      url: 'URL de envío',
+      hint: 'Al aplicar, se enviará el texto de los recibos terminados, incluidas las pruebas. Puede contener datos de clientes. La URL se guarda localmente sin cifrar.',
+      test: 'Enviar prueba',
+      working: 'Procesando…',
+      saved: 'Ajustes guardados.',
+      sent: 'Prueba enviada.',
+      pending: 'Aplica para guardar los cambios.',
+    },
     sound: {
       label: 'Sonido',
       printing: 'Sonido de impresión y pitido',
@@ -62,6 +75,9 @@ const es: TranslationKeys = {
       source: 'Código fuente en GitHub (se abre en el navegador)',
     },
     errors: {
+      push: 'Usa el formato indicado. Para Bark, incluye solo la clave del dispositivo después del dominio.',
+      pushFailed:
+        'Error de envío. Revisa la conexión, la URL y la seguridad del bot.',
       port: 'Usa un puerto del 1 al 65535.',
       codePage: 'Esta página de códigos no es compatible.',
       zoom: 'Elige uno de los niveles de zoom de la lista.',

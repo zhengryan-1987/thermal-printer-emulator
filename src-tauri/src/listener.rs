@@ -80,7 +80,8 @@ pub struct Shared {
     pub receipts: Mutex<Receipts>,
     pub status: Mutex<ListenerStatus>,
     /// Paper and code page are read by each new connection.
-    pub settings: Mutex<Settings>,
+    pub settings: Arc<Mutex<Settings>>,
+    pub(crate) push: crate::push::Queue,
     /// Wakes the UI forwarder after receipts or the status changed. It reads the current
     /// state when it wakes, so a burst of changes is one wake-up: a client printing receipts
     /// as fast as it can never queues memory.
@@ -92,7 +93,8 @@ impl Shared {
         Self {
             receipts: Mutex::new(receipts),
             status: Mutex::new(ListenerStatus::Starting),
-            settings: Mutex::new(settings),
+            settings: Arc::new(Mutex::new(settings)),
+            push: Default::default(),
             changes: Notify::new(),
         }
     }

@@ -247,3 +247,7 @@ folders it creates (desktop only).
 | Pure helper               | `src/shared/utils/<name>.ts` + `<name>.test.ts`                                                                            |
 
 GBK uses `encoding_rs` for streaming multibyte decoding and test receipt encoding, which Rust std does not provide.
+
+## Receipt notifications
+
+Opt-in receipt forwarding uses the existing updater dependencies reqwest and rustls directly for HTTPS POST with JSON and system trust. Only the Rust core accesses the network.

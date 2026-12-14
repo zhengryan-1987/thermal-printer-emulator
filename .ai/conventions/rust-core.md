@@ -92,3 +92,7 @@ context. **Never** log receipt bytes or text: they can carry customer data.
 - Release profile: LTO, `codegen-units = 1`, `opt-level = "s"`, stripped,
   **`panic = "unwind"`**: with `abort`, a panic in any connection task would kill the app.
 - Dependencies use caret versions (`"2"`); `Cargo.lock` is committed and pins them.
+
+## Receipt notifications
+
+push.rs validates HTTPS endpoints and provider response codes. A single worker handles at most 16 waiting messages with an eight-second timeout per request, no redirects and no retries. Never log URLs, response bodies or message text.

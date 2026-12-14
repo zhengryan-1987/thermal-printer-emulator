@@ -236,6 +236,16 @@ pub fn get_settings(shared: State<'_, Arc<Shared>>) -> Settings {
     lock(&shared.settings).clone()
 }
 
+#[tauri::command]
+pub async fn test_push(shared: State<'_, Arc<Shared>>) -> Result<(), UiError> {
+    let target = lock(&shared.settings).push.clone();
+    let title = Locale::current().strings().test_title;
+    target
+        .send(&format!("Thermal Printer Emulator · {title}"))
+        .await
+        .ok_or_else(|| UiError::new("settings.errors.pushFailed"))
+}
+
 /// Validates, saves and applies new settings. A new port or network restarts the listener;
 /// paper and code page apply to the next connections.
 #[tauri::command]

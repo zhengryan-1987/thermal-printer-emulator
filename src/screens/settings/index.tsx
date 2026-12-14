@@ -1,3 +1,4 @@
+import { PushSettings } from './push-settings';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 
 import { CloseIcon } from '@/components/ui/icons';
@@ -265,6 +266,8 @@ export function SettingsPanel({
             {t('settings.sound.printing')}
           </label>
         </fieldset>
+
+        {open && <PushSettings saved={settings.push} update={update} />}
 
         <footer className="mt-auto flex flex-col gap-1 border-t border-border pt-5 text-xs text-muted">
           <p>

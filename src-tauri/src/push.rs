@@ -1,0 +1,296 @@
+//! Optional text-only notifications. Only known HTTPS endpoints receive receipt data.
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::Duration;
+
+use reqwest::{Client, Url};
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use tokio::sync::mpsc;
+
+use crate::escpos::model::Block;
+use crate::listener::lock;
+use crate::settings::Settings;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Channel {
+    #[default]
+    Off,
+    Bark,
+    Wecom,
+    Feishu,
+}
+
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Push {
+    pub channel: Channel,
+    pub url: String,
+}
+
+impl std::fmt::Debug for Push {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Push")
+            .field("channel", &self.channel)
+            .finish_non_exhaustive()
+    }
+}
+
+fn token(value: &str) -> bool {
+    !value.is_empty()
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+}
+
+impl Push {
+    pub fn valid(&self) -> bool {
+        if self.channel == Channel::Off {
+            return self.url.is_empty();
+        }
+        if self.url.len() > 1024 {
+            return false;
+        }
+        let prefix = match self.channel {
+            Channel::Bark => "https://api.day.app/",
+            Channel::Wecom => "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=",
+            Channel::Feishu => "https://open.feishu.cn/open-apis/bot/v2/hook/",
+            Channel::Off => return false,
+        };
+        self.url.strip_prefix(prefix).is_some_and(token)
+    }
+
+    fn request(&self, text: &str) -> Option<(Url, Value)> {
+        if !self.valid() {
+            return None;
+        }
+        let mut url = Url::parse(&self.url).ok()?;
+        let body = match self.channel {
+            Channel::Off => return None,
+            Channel::Bark => {
+                let key = url.path().trim_start_matches('/').to_owned();
+                url.set_path("/push");
+                json!({"device_key": key, "title": "Thermal Printer Emulator", "body": text})
+            }
+            Channel::Wecom => json!({"msgtype":"text","text":{"content":text}}),
+            Channel::Feishu => json!({"msg_type":"text","content":{"text":text}}),
+        };
+        Some((url, body))
+    }
+
+    fn accepted(&self, response: &Value) -> bool {
+        match self.channel {
+            Channel::Off => false,
+            Channel::Bark => response["code"] == 200,
+            Channel::Wecom => response["errcode"] == 0,
+            Channel::Feishu => {
+                response
+                    .get("code")
+                    .or_else(|| response.get("StatusCode"))
+                    .and_then(Value::as_i64)
+                    == Some(0)
+            }
+        }
+    }
+
+    pub async fn send(&self, text: &str) -> Option<()> {
+        static CLIENT: OnceLock<Option<Client>> = OnceLock::new();
+        let (url, body) = self.request(text)?;
+        let client = CLIENT
+            .get_or_init(|| {
+                let _ = rustls::crypto::ring::default_provider().install_default();
+                Client::builder()
+                    .https_only(true)
+                    .redirect(reqwest::redirect::Policy::none())
+                    .timeout(Duration::from_secs(8))
+                    .build()
+                    .ok()
+            })
+            .as_ref()?;
+        let mut response = client.post(url).json(&body).send().await.ok()?;
+        if !response.status().is_success() {
+            return None;
+        }
+        let mut bytes = Vec::new();
+        while let Some(chunk) = response.chunk().await.ok()? {
+            if bytes.len() + chunk.len() > 16384 {
+                return None;
+            }
+            bytes.extend_from_slice(&chunk);
+        }
+        self.accepted(&serde_json::from_slice(&bytes).ok()?)
+            .then_some(())
+    }
+}
+
+// WeCom limits a text message to 2048 UTF-8 bytes. Leave room for an ellipsis.
+pub fn receipt_text(blocks: &[Block]) -> String {
+    let mut text = String::new();
+    for block in blocks {
+        let Block::Line { segments, .. } = block else {
+            continue;
+        };
+        let mut end = 0;
+        for segment in segments {
+            if segment.x as usize > end && end != 0 && text.len() < 2045 {
+                text.push(' ');
+            }
+            for ch in segment.text.chars() {
+                if text.len() + ch.len_utf8() > 2045 {
+                    text.push('…');
+                    return text;
+                }
+                text.push(ch);
+            }
+            end = segment.x as usize + segment.advance as usize * segment.text.chars().count();
+        }
+        if text.len() < 2045 && !text.is_empty() && !text.ends_with('\n') {
+            text.push('\n');
+        }
+    }
+    text.trim().to_owned()
+}
+
+#[derive(Default)]
+pub struct Queue(OnceLock<mpsc::Sender<(Push, String)>>);
+
+impl Queue {
+    pub fn enqueue(&self, settings: &Arc<Mutex<Settings>>, target: Push, text: String) {
+        if text.is_empty() {
+            return;
+        }
+        let tx = self.0.get_or_init(|| {
+            let (tx, mut rx) = mpsc::channel::<(Push, String)>(16);
+            let settings = Arc::clone(settings);
+            tokio::spawn(async move {
+                while let Some((target, text)) = rx.recv().await {
+                    if lock(&settings).push != target {
+                        continue;
+                    }
+                    if target.send(&text).await.is_none() {
+                        log::warn!("receipt_push_failed channel={:?}", target.channel);
+                    }
+                }
+            });
+            tx
+        });
+        if tx.try_send((target, text)).is_err() {
+            log::warn!("receipt_push_queue_full");
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::capture::Capture;
+    use crate::escpos::{codepage::CodePage, model::Paper};
+    use crate::listener::Shared;
+    use crate::receipts::{ReceiptState, Receipts};
+
+    fn target(channel: Channel, url: &str) -> Push {
+        Push {
+            channel,
+            url: url.into(),
+        }
+    }
+
+    #[test]
+    fn rejects_other_hosts_and_extra_parameters() {
+        assert!(Push::default().request("text").is_none());
+        for url in [
+            "http://api.day.app/key",
+            "https://api.day.app.evil.test/key",
+            "https://api.day.app/",
+            "https://api.day.app/a?url=x",
+            "https://api.day.app/a/b",
+        ] {
+            assert!(!target(Channel::Bark, url).valid());
+        }
+        assert!(!target(Channel::Feishu, "https://api.day.app/key").valid());
+    }
+
+    #[test]
+    fn maps_payloads_and_checks_service_status() {
+        let bark = target(Channel::Bark, "https://api.day.app/example_key");
+        let (url, body) = bark.request("小票").expect("Bark");
+        assert_eq!(url.as_str(), "https://api.day.app/push");
+        assert_eq!(body["device_key"], "example_key");
+        assert_eq!(body["body"], "小票");
+        assert!(!format!("{bark:?}").contains("example_key"));
+        assert!(bark.accepted(&json!({"code":200})));
+        let wecom = target(
+            Channel::Wecom,
+            "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=sample-1",
+        );
+        assert_eq!(
+            wecom.request("小票").expect("WeCom").1,
+            json!({"msgtype":"text","text":{"content":"小票"}})
+        );
+        assert!(wecom.accepted(&json!({"errcode":0})));
+        let feishu = target(
+            Channel::Feishu,
+            "https://open.feishu.cn/open-apis/bot/v2/hook/sample-1",
+        );
+        assert_eq!(
+            feishu.request("小票").expect("Feishu").1,
+            json!({"msg_type":"text","content":{"text":"小票"}})
+        );
+        assert!(feishu.accepted(&json!({"code":0})));
+        assert!(feishu.accepted(&json!({"StatusCode":0})));
+        for provider in [bark, wecom, feishu] {
+            assert!(!provider.accepted(&json!({"code":403,"errcode":100})));
+            assert!(!provider.accepted(&json!({})));
+        }
+    }
+
+    #[test]
+    fn sends_only_complete_text_receipts_once_per_cut_or_eof() {
+        let settings = Settings {
+            push: target(Channel::Bark, "https://api.day.app/key"),
+            ..Settings::default()
+        };
+        let shared = Shared::new(Receipts::default(), settings);
+        let (tx, mut rx) = mpsc::channel(8);
+        shared.push.0.set(tx).expect("mock queue");
+        let start = || {
+            Capture::new(
+                "127.0.0.1:9100".parse().expect("address"),
+                Paper::Mm80,
+                CodePage::Gbk,
+                &shared,
+            )
+        };
+        let mut capture = start();
+        capture.feed(b"\xd6").expect("lead");
+        capture
+            .feed(b"\xd0\xce\xc4\n123\n\x1dV\x00abc")
+            .expect("rest");
+        assert_eq!(rx.try_recv().expect("cut").1, "中文\n123");
+        assert!(rx.try_recv().is_err());
+        capture.finish(ReceiptState::Done);
+        assert_eq!(rx.try_recv().expect("eof").1, "abc");
+        for state in [
+            ReceiptState::ConnectionError,
+            ReceiptState::IdleTimeout,
+            ReceiptState::TooLarge,
+        ] {
+            let mut capture = start();
+            capture.feed(b"partial\n").expect("partial");
+            capture.finish(state);
+        }
+        let mut capture = start();
+        capture.feed(b"   \n").expect("blank");
+        capture.finish(ReceiptState::Done);
+        assert!(rx.try_recv().is_err());
+        let mut capture = start();
+        capture.feed(&[0xd6, 0xd0].repeat(1500)).expect("long");
+        capture.finish(ReceiptState::Done);
+        let text = rx.try_recv().expect("long text").1;
+        assert!(text.ends_with('…') && text.len() <= 2048);
+        lock(&shared.settings).push = Push::default();
+        let mut capture = start();
+        capture.feed(b"disabled\n").expect("disabled");
+        capture.finish(ReceiptState::Done);
+        assert!(rx.try_recv().is_err());
+    }
+}

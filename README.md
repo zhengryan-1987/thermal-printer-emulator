@@ -174,6 +174,21 @@ Epson and most thermal receipt printers. Other data is ignored.
 **Are receipts saved?** They live in memory only: the newest 100, within 32 MB, and are
 gone when the app quits. Save a receipt's `.bin` to keep it.
 
+**Can I forward receipt text?** In **Settings → Receipt notifications**, choose one
+destination, paste its full HTTPS URL and click **Apply**. Use **Send test** to check
+delivery without sending a receipt. Select **Off** and apply to remove the URL.
+
+- Bark: `https://api.day.app/DEVICE_KEY` (omit sample title and body).
+- WeCom: `https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=BOT_KEY`.
+- Feishu: `https://open.feishu.cn/open-apis/bot/v2/hook/BOT_KEY`. Bots requiring a
+  signed request are not supported.
+
+Disabled by default. When enabled, completed text receipts, including test prints, go
+to the selected service. This may expose customer information to group members. The
+link is stored in plain text in local settings. Images and incomplete jobs are skipped.
+Messages longer than 2045 UTF-8 bytes are shortened. Delivery is best effort, with no
+retries or offline storage. Failed sends are logged without the URL or receipt.
+
 **What are the limits?** Up to 16 MB per receipt and 16 connections at once. A connection
 that sends nothing for 5 minutes is closed.
 

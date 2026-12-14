@@ -1,6 +1,6 @@
 [package]
 name = "thermal-printer-emulator"
-version = "0.1.1"
+version = "0.1.2"
 description = "Thermal printer emulator and virtual thermal printer for ESC/POS"
 authors = ["Willian Barbosa Lima do Nascimento"]
 license = "MIT"
@@ -28,6 +28,8 @@ serde_json = "1"
 base64 = "0.23"
 qrcode = { version = "0.14", default-features = false }
 encoding_rs = "0.8"
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls-no-provider"] }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
 sys-locale = "0.3"
 # Same major as Tauri's runtime: tasks run on `tauri::async_runtime`.
 tokio = { version = "1", features = ["net", "io-util", "time", "sync", "rt"] }

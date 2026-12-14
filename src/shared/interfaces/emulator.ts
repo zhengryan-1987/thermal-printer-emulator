@@ -98,6 +98,7 @@ export interface ISettings {
   /** `ESC t` table used until the POS selects one. */
   code_page: number;
   sound: boolean;
+  push: { channel: 'off' | 'bark' | 'wecom' | 'feishu'; url: string };
   language: ILanguage;
   theme: ITheme;
   /** Paper zoom in percent: 75, 100, 125, 150 or 200. */

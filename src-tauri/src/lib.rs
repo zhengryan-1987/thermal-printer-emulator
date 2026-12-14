@@ -4,6 +4,7 @@ pub mod escpos;
 pub mod listener;
 mod locale;
 mod network;
+mod push;
 pub mod receipts;
 pub mod settings;
 mod shell;
@@ -112,6 +113,7 @@ pub fn run() {
             commands::get_receipt,
             commands::get_listener_status,
             commands::get_settings,
+            commands::test_push,
             commands::get_lan_address,
             commands::print_test_receipt,
             commands::clear_receipts,

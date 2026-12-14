@@ -8,6 +8,7 @@ fn main() {
             "get_receipt",
             "get_listener_status",
             "get_settings",
+            "test_push",
             "get_lan_address",
             "print_test_receipt",
             "clear_receipts",

@@ -46,3 +46,7 @@ export function installUpdate(): Promise<void> {
 export function openReleasePage(): Promise<void> {
   return invoke<void>('open_release_page');
 }
+
+export function testPush(): Promise<void> {
+  return invoke<void>('test_push');
+}

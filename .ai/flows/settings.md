@@ -68,3 +68,7 @@ after the other, each built on the latest saved settings (a ref), so a quick sec
 never sends a stale copy that undoes the first. A change that sets nothing new (⌘+ held at
 200 %) is not sent at all. Rust writes the file on a blocking thread. The panel ends with the app's version and
 credits (`design-system.md`).
+
+## Receipt notifications
+
+The push field holds a channel (off by default, bark, wecom or feishu) and URL as one validated unit. Apply saves both. Off clears the URL. The masked URL is stored unencrypted in settings.json.

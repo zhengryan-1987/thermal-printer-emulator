@@ -4156,12 +4156,14 @@ dependencies = [
 
 [[package]]
 name = "thermal-printer-emulator"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "base64 0.23.1",
  "encoding_rs",
  "log",
  "qrcode",
+ "reqwest",
+ "rustls",
  "serde",
  "serde_json",
  "sys-locale",
