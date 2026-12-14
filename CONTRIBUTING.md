@@ -135,3 +135,13 @@ installed apps can no longer update: keep a backup.
    to a **draft** release. Check that it has every installer
    (`thermal-printer-emulator_0.2.0_…`), their `.sig` files and `latest.json`.
 5. Publish the draft. Installed apps only see published releases, within a day.
+
+### Windows x64 installer from Linux
+
+For an unsigned NSIS build, install MinGW-w64, NSIS and the Rust
+`x86_64-pc-windows-gnu` target. From the repository root, run
+`yarn tauri build --target x86_64-pc-windows-gnu --no-bundle`. Download Microsoft's
+[WebView2 bootstrapper](https://go.microsoft.com/fwlink/p/?LinkId=2124703)
+as `dist/MicrosoftEdgeWebview2Setup.exe` **after** building. Then run
+`makensis -DROOT="$PWD/src-tauri" -DOUT="$PWD/dist" -DVERSION="$(node -p "require('./package.json').version")" src-tauri/windows/cross-build.nsi`.
+Use the resulting setup executable for manual installs only.
