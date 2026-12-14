@@ -106,3 +106,7 @@ default.
   files only: no remote fonts, images or scripts.
 - Receipt images are 1-bit bitmaps drawn straight onto the canvas, so even they need no
   `img-src` exception. Don't loosen the CSP to make a library work; pick another library.
+
+## Receipt notifications
+
+test_push (allow-test-push) sends a fixed localized test message to the saved destination. No arguments. Failure returns settings.errors.pushFailed. Settings include push.channel and push.url.

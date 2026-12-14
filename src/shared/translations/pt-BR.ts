@@ -53,6 +53,19 @@ const ptBR: TranslationKeys = {
       gbk: 'GBK · Chinês simplificado',
       cp858: 'CP858 · Latin 1 com €',
     },
+    push: {
+      label: 'Notificações de cupons',
+      off: 'Desativadas',
+      wecom: 'Bot de grupo do WeCom',
+      feishu: 'Bot de grupo do Feishu',
+      url: 'URL de envio',
+      hint: 'Ao aplicar, o texto dos cupons concluídos, inclusive de teste, será enviado e pode conter dados de clientes. A URL fica salva localmente sem criptografia.',
+      test: 'Enviar teste',
+      working: 'Processando…',
+      saved: 'Configurações salvas.',
+      sent: 'Teste enviado.',
+      pending: 'Aplique para salvar as alterações.',
+    },
     sound: {
       label: 'Som',
       printing: 'Som de impressão e bipe',
@@ -62,6 +75,9 @@ const ptBR: TranslationKeys = {
       source: 'Código-fonte no GitHub (abre no navegador)',
     },
     errors: {
+      push: 'Use o formato acima. Para Bark, inclua apenas a chave do dispositivo após o domínio.',
+      pushFailed:
+        'Falha no envio. Confira a conexão, a URL e a segurança do bot.',
       port: 'Use uma porta de 1 a 65535.',
       codePage: 'Esta página de código não é suportada.',
       zoom: 'Escolha um dos níveis de zoom da lista.',

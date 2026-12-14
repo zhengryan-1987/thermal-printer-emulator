@@ -290,3 +290,7 @@ the receipt's bytes or text.
   `listener.rs`.
 - Before trusting a change here, run the integration binary several times in parallel: it
   was 60/60 green when written.
+
+## Receipt notifications
+
+Capture::end enqueues nonempty receipt text only on Done. A cut and a clean EOF each finish the open receipt once. The worker skips queued messages whose target changed. In-flight deliveries can finish after disabling.

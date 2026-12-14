@@ -53,6 +53,19 @@ const zhCN: TranslationKeys = {
       gbk: 'GBK · 简体中文',
       cp858: 'CP858 · 拉丁文 1（含 €）',
     },
+    push: {
+      label: '小票推送',
+      off: '关闭',
+      wecom: '企业微信群机器人',
+      feishu: '飞书群机器人',
+      url: '推送链接',
+      hint: '应用后，已完成的小票文字（包括测试小票）将发送到此地址，可能包含顾客信息。链接以明文保存在本机。',
+      test: '发送测试通知',
+      working: '处理中…',
+      saved: '已保存推送设置。',
+      sent: '测试通知已发送。',
+      pending: '点击“应用”后生效。',
+    },
     sound: {
       label: '声音',
       printing: '打印声和蜂鸣声',
@@ -62,6 +75,8 @@ const zhCN: TranslationKeys = {
       source: '在浏览器中查看 GitHub 源代码',
     },
     errors: {
+      push: '请按上方格式填写完整链接，Bark 链接只需包含设备密钥。',
+      pushFailed: '推送失败，请检查网络、链接和机器人安全设置。',
       port: '请输入 1 到 65535 之间的端口号。',
       codePage: '不支持此代码页。',
       zoom: '请选择列表中的缩放比例。',

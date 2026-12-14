@@ -55,6 +55,19 @@ const en = {
       gbk: 'GBK · Simplified Chinese',
       cp858: 'CP858 · Latin 1 with €',
     },
+    push: {
+      label: 'Receipt notifications',
+      off: 'Off',
+      wecom: 'WeCom group bot',
+      feishu: 'Feishu group bot',
+      url: 'Push URL',
+      hint: 'After applying, completed receipt text (including test receipts) goes to this destination and may include customer data. The URL is stored locally in plain text.',
+      test: 'Send test',
+      working: 'Working…',
+      saved: 'Notification settings saved.',
+      sent: 'Test sent.',
+      pending: 'Apply to save changes.',
+    },
     sound: {
       label: 'Sound',
       printing: 'Printing sound and beep',
@@ -64,6 +77,9 @@ const en = {
       source: 'Source code on GitHub (opens in your browser)',
     },
     errors: {
+      push: 'Use the URL format shown above. For Bark, include only the device key after the host.',
+      pushFailed:
+        'Delivery failed. Check your connection, URL and bot security settings.',
       port: 'Use a port from 1 to 65535.',
       codePage: 'This code page is not supported.',
       zoom: 'Pick one of the listed zoom levels.',

@@ -47,6 +47,7 @@ pub struct Settings {
     pub code_page: u8,
     /// Play the printing sound for each receipt and the printer's beep (`ESC B`).
     pub sound: bool,
+    pub push: crate::push::Push,
     pub language: Language,
     pub theme: Theme,
     /// Paper zoom in percent, one of `ZOOM_STEPS`.
@@ -61,6 +62,7 @@ impl Default for Settings {
             paper: Paper::Mm80,
             code_page: 0,
             sound: true,
+            push: Default::default(),
             language: Language::System,
             theme: Theme::System,
             zoom: 100,
@@ -74,6 +76,7 @@ pub enum Invalid {
     Port,
     CodePage,
     Zoom,
+    Push,
 }
 
 impl Invalid {
@@ -81,6 +84,7 @@ impl Invalid {
         match self {
             Self::Port => "settings.errors.port",
             Self::CodePage => "settings.errors.codePage",
+            Self::Push => "settings.errors.push",
             Self::Zoom => "settings.errors.zoom",
         }
     }
@@ -88,6 +92,9 @@ impl Invalid {
 
 impl Settings {
     pub fn validate(&self) -> Result<(), Invalid> {
+        if !self.push.valid() {
+            return Err(Invalid::Push);
+        }
         if self.port == 0 {
             return Err(Invalid::Port);
         }
@@ -195,6 +202,7 @@ mod tests {
             paper: Paper::Mm58,
             code_page: 2,
             sound: false,
+            push: Default::default(),
             language: Language::PtBr,
             theme: Theme::Dark,
             zoom: 150,
