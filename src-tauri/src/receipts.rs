@@ -250,6 +250,13 @@ impl Receipts {
             .map(|receipt| receipt.summary.clone())
     }
 
+    pub(crate) fn archive_text(&self, id: u64) -> Option<String> {
+        self.receipts
+            .iter()
+            .find(|r| r.summary.id == id)
+            .map(|r| crate::archive::text(&r.blocks))
+    }
+
     pub(crate) fn push_text(&self, id: u64) -> Option<String> {
         self.receipts
             .iter()

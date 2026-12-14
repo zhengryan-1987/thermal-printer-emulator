@@ -72,3 +72,7 @@ credits (`design-system.md`).
 ## Receipt notifications
 
 The push field holds a channel (off by default, bark, wecom or feishu) and URL as one validated unit. Apply saves both. Off clears the URL. The masked URL is stored unencrypted in settings.json.
+
+## Local orders and reprints
+
+The printer string defaults to empty. Windows lists installed printers when settings open. The selected queue must support RAW ESC/POS raster data. Open order CSV folder reveals the fixed local Orders directory.

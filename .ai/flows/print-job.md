@@ -294,3 +294,12 @@ the receipt's bytes or text.
 ## Receipt notifications
 
 Capture::end enqueues nonempty receipt text only on Done. A cut and a clean EOF each finish the open receipt once. The worker skips queued messages whose target changed. In-flight deliveries can finish after disabling.
+
+Bark formats Chinese sales receipts at delivery time. The title uses the receipt
+serial, payment method and amount paid. Mixed payments fall back to the serial.
+The body estimates proportional glyph widths to align amounts with the separator.
+Other destinations and the stored receipt keep the original text.
+
+## Local orders and reprints
+
+On Done, queue the complete text independently of push truncation. Each daily CSV has one header and one row per receipt. Clearing memory leaves files untouched. Windows reprints rasterize the selected preview with drawSlice at native resolution and never enter the listener.

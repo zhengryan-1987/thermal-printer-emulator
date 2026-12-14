@@ -96,3 +96,7 @@ context. **Never** log receipt bytes or text: they can carry customer data.
 ## Receipt notifications
 
 push.rs validates HTTPS endpoints and provider response codes. A single worker handles at most 16 waiting messages with an eight-second timeout per request, no redirects and no retries. Never log URLs, response bodies or message text.
+
+## Local orders and reprints
+
+archive.rs serializes daily CSV writes on a dedicated thread with a bounded queue flushed at exit. printer.rs checks installed Windows queue names and wraps raster data in fixed printer commands.

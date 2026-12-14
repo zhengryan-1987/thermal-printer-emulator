@@ -66,6 +66,13 @@ const es: TranslationKeys = {
       sent: 'Prueba enviada.',
       pending: 'Aplica para guardar los cambios.',
     },
+    printer: 'Impresora local',
+    selectPrinter: 'Elegir impresora',
+    printerHint:
+      'Elige una impresora ESC/POS instalada con el mismo ancho de papel.',
+    orders: 'Abrir carpeta de pedidos CSV',
+    ordersHint:
+      'Los pedidos completados y las pruebas se guardan por día. Vaciar la lista conserva los archivos.',
     sound: {
       label: 'Sonido',
       printing: 'Sonido de impresión y pitido',
@@ -191,6 +198,9 @@ const es: TranslationKeys = {
     },
   },
   receipts: {
+    print: 'Imprimir',
+    spooling: 'Enviando…',
+
     title: 'Recibos',
     newOne: 'Nuevo recibo',
     newMany: '%{count} recibos nuevos',
@@ -211,6 +221,12 @@ const es: TranslationKeys = {
     export: 'Guardar bytes (.bin)',
     exported: 'Guardado en Descargas',
     errors: {
+      printer:
+        'Error de impresión. Revisa la impresora, el ancho y la conexión.',
+      choosePrinter: 'Elige una impresora en Ajustes.',
+      archive:
+        'Error de acceso a los pedidos. Revisa los permisos y el espacio libre.',
+
       gone: 'Este recibo ya no está en memoria.',
       export: 'No se pudo guardar el archivo.',
       copy: 'No se pudo copiar el texto.',

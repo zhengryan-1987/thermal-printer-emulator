@@ -1,4 +1,5 @@
 //! Optional text-only notifications. Only known HTTPS endpoints receive receipt data.
+pub(crate) mod bark;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
@@ -69,7 +70,7 @@ impl Push {
             Channel::Bark => {
                 let key = url.path().trim_start_matches('/').to_owned();
                 url.set_path("/push");
-                json!({"device_key": key, "title": "Thermal Printer Emulator", "body": text})
+                json!({"device_key": key, "title": bark::title(text), "body": bark::layout(text)})
             }
             Channel::Wecom => json!({"msgtype":"text","text":{"content":text}}),
             Channel::Feishu => json!({"msg_type":"text","content":{"text":text}}),

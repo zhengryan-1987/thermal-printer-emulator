@@ -4,7 +4,8 @@ import { ChevronIcon, CopyIcon, DownloadIcon } from '@/components/ui/icons';
 import { CommandsPanel } from '@/screens/receipts/commands-panel';
 import { ReceiptAction } from '@/screens/receipts/receipt-action';
 import { ReceiptPaper } from '@/screens/receipts/receipt-paper';
-import { exportReceipt, getReceipt } from '@/shared/api/emulator';
+import { HAS_SPOOLER, orderBitmap } from '@/shared/utils/print-order';
+import { exportReceipt, getReceipt, printOrder } from '@/shared/api/emulator';
 import { useNearViewport } from '@/shared/hooks/use-near-viewport';
 import {
   getLocale,
@@ -58,6 +59,7 @@ export function ReceiptCard({
   scale,
   today,
 }: IReceiptCardProps) {
+  const [spooling, setSpooling] = useState(false);
   const [showCommands, setShowCommands] = useState(false);
   const [error, setError] = useState<TranslationScope | null>(null);
   const margin = MARGIN * scale;
@@ -89,6 +91,24 @@ export function ReceiptCard({
     const timer = setTimeout(() => setError(null), 5000);
     return () => clearTimeout(timer);
   }, [error]);
+
+  const print = async () => {
+    if (spooling) return;
+    setSpooling(true);
+    setError(null);
+    try {
+      const current = await getReceipt(receipt.id);
+      if (!current) {
+        setError('receipts.errors.gone');
+        return;
+      }
+      await printOrder(receipt.id, await orderBitmap(current));
+    } catch (reason) {
+      setError(uiErrorKey(reason));
+    } finally {
+      setSpooling(false);
+    }
+  };
 
   const copyText = () =>
     getReceipt(receipt.id).then((view) => {
@@ -145,6 +165,19 @@ export function ReceiptCard({
         </div>
         {!printing && (
           <div className="flex shrink-0 items-center gap-0.5">
+            {HAS_SPOOLER && receipt.state === 'done' && receipt.height > 0 && (
+              <button
+                type="button"
+                className={cn(
+                  'rounded-md border border-border px-2 py-1 text-sm text-ink',
+                  INTERACTIVE,
+                )}
+                disabled={spooling}
+                onClick={() => void print()}
+              >
+                {t(spooling ? 'receipts.spooling' : 'receipts.print')}
+              </button>
+            )}
             <ReceiptAction
               label={t('receipts.copyText')}
               done={t('receipts.copied')}

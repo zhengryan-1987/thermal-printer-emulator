@@ -15,9 +15,11 @@ it data. By design:
 
 - It only decodes ESC/POS print jobs. Connections that open with anything else (HTTP,
   TLS, PJL, plain text) are closed.
-- What it receives is drawn on screen and kept in memory, never run, never written to
-  disk unless you save a receipt yourself. Logs record sizes and ids, never receipt
-  content.
+- Completed receipts are archived automatically in plain text in the local Orders
+  folder. Limit access to that folder, review retention and protect backups.
+  Clearing previews leaves the files intact. Logs omit receipt contents.
+- Windows reprints send raster data to the selected installed printer on request.
+  The original network commands are never replayed to that printer.
 - Memory and connections are bounded: at most 16 connections, 16 MB per receipt, 32 MB
   of receipts, and idle connections are closed.
 - The window cannot reach the network or the file system: only the Rust core does.

@@ -4156,9 +4156,10 @@ dependencies = [
 
 [[package]]
 name = "thermal-printer-emulator"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "base64 0.23.1",
+ "chrono",
  "encoding_rs",
  "log",
  "qrcode",
@@ -4175,6 +4176,7 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
  "tokio",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

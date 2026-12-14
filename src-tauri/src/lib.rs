@@ -1,9 +1,12 @@
+mod archive;
 mod capture;
 mod commands;
 pub mod escpos;
 pub mod listener;
 mod locale;
 mod network;
+#[cfg(windows)]
+mod printer;
 mod push;
 pub mod receipts;
 pub mod settings;
@@ -70,10 +73,9 @@ pub fn run() {
             app.manage(commands::SettingsPath(tokio::sync::Mutex::new(
                 settings_path,
             )));
-            app.manage(Arc::new(listener::Shared::new(
-                receipts::Receipts::default(),
-                settings,
-            )));
+            let mut shared = listener::Shared::new(receipts::Receipts::default(), settings);
+            shared.archive = Some(archive::Archive::new(handle)?);
+            app.manage(Arc::new(shared));
             app.manage(shell::TrayStatus::default());
             app.manage(updates::Available::default());
             shell::build_tray(handle)?;
@@ -117,6 +119,9 @@ pub fn run() {
             commands::get_lan_address,
             commands::print_test_receipt,
             commands::clear_receipts,
+            commands::list_printers,
+            commands::print_order,
+            commands::open_orders,
             commands::export_receipt,
             commands::set_unseen,
             commands::quit_app,
@@ -130,6 +135,11 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(|_app, _event| {
+            if matches!(&_event, tauri::RunEvent::Exit) {
+                if let Some(archive) = &_app.state::<Arc<listener::Shared>>().archive {
+                    archive.flush();
+                }
+            }
             // Opening the app again from Finder/Launchpad does not start a second process on
             // macOS (so single-instance never fires): LaunchServices sends "reopen" instead.
             #[cfg(target_os = "macos")]

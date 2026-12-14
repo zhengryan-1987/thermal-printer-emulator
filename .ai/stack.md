@@ -89,7 +89,7 @@ Changing one is a product decision: update this list.
    one.
 2. **Bind address**: every interface by default (POS terminals on other machines); "only
    this computer" (`127.0.0.1`) is a setting.
-3. **History**: in memory only, newest 100 receipts within 32 MB (raw bytes and print model),
+3. **Preview history**: in memory, newest 100 receipts within 32 MB (raw bytes and print model),
    oldest dropped first. Rust keeps each receipt's raw bytes for export.
 4. **Default code page** (no `ESC t` received): **CP437**, Epson's factory default, and a
    setting: Brazilian printers (Elgin, Bematech) usually ship with CP850 and some POS never
@@ -251,3 +251,7 @@ GBK uses `encoding_rs` for streaming multibyte decoding and test receipt encodin
 ## Receipt notifications
 
 Opt-in receipt forwarding uses the existing updater dependencies reqwest and rustls directly for HTTPS POST with JSON and system trust. Only the Rust core accesses the network.
+
+## Local orders and reprints
+
+Daily UTF-8 CSV archives use chrono for local dates. Windows reprints use windows-sys to enumerate installed printers and submit monochrome ESC/POS jobs to the spooler.

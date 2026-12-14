@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { onArchiveError } from '@/shared/api/emulator';
 import { ReceiptCard } from '@/screens/receipts/receipt-card';
 import { TestReceiptButton } from '@/screens/receipts/test-receipt-button';
 import { useFollowBottom } from '@/screens/receipts/use-follow-bottom';
@@ -31,6 +32,13 @@ export function ReceiptsScreen({
   scale,
 }: IReceiptsScreenProps) {
   const { t } = useTranslation();
+  const [archiveError, setArchiveError] = useState(false);
+  useEffect(() => {
+    const stop = onArchiveError(() => setArchiveError(true)).catch(() => null);
+    return () => {
+      void stop.then((unlisten) => unlisten?.());
+    };
+  }, []);
   // State, not a ref: the cards' observers need the element once it exists.
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
   // The same element as a ref, which the follow logic may mutate (scrollTop).
@@ -102,6 +110,11 @@ export function ReceiptsScreen({
 
   return (
     <>
+      {archiveError && (
+        <p role="alert" className="bg-error/10 px-4 py-2 text-sm text-ink">
+          {t('receipts.errors.archive')}
+        </p>
+      )}
       {/* overflow-anchor: none, the list scrolls itself (use-follow-bottom); the browser's
           scroll anchoring must not move it too. */}
       <section

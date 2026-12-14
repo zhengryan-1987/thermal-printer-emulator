@@ -66,6 +66,13 @@ const ptBR: TranslationKeys = {
       sent: 'Teste enviado.',
       pending: 'Aplique para salvar as alterações.',
     },
+    printer: 'Impressora local',
+    selectPrinter: 'Escolha a impressora',
+    printerHint:
+      'Escolha uma impressora ESC/POS instalada com a mesma largura do papel.',
+    orders: 'Abrir pasta de pedidos CSV',
+    ordersHint:
+      'Pedidos concluídos e testes são salvos por dia. Limpar a lista mantém os arquivos.',
     sound: {
       label: 'Som',
       printing: 'Som de impressão e bipe',
@@ -191,6 +198,9 @@ const ptBR: TranslationKeys = {
     },
   },
   receipts: {
+    print: 'Imprimir',
+    spooling: 'Enviando…',
+
     title: 'Cupons',
     newOne: 'Novo cupom',
     newMany: '%{count} cupons novos',
@@ -211,6 +221,12 @@ const ptBR: TranslationKeys = {
     export: 'Salvar bytes (.bin)',
     exported: 'Salvo em Downloads',
     errors: {
+      printer:
+        'Falha ao imprimir. Verifique a impressora, a largura e a conexão.',
+      choosePrinter: 'Escolha uma impressora nas configurações.',
+      archive:
+        'Falha ao acessar pedidos. Verifique as permissões e o espaço livre.',
+
       gone: 'Este cupom não está mais na memória.',
       export: 'Não foi possível salvar o arquivo.',
       copy: 'Não foi possível copiar o texto.',

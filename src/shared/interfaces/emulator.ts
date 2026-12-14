@@ -98,6 +98,7 @@ export interface ISettings {
   /** `ESC t` table used until the POS selects one. */
   code_page: number;
   sound: boolean;
+  printer: string;
   push: { channel: 'off' | 'bark' | 'wecom' | 'feishu'; url: string };
   language: ILanguage;
   theme: ITheme;

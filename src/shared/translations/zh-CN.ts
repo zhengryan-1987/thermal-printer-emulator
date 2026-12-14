@@ -66,6 +66,11 @@ const zhCN: TranslationKeys = {
       sent: '测试通知已发送。',
       pending: '点击“应用”后生效。',
     },
+    printer: '本地小票机',
+    selectPrinter: '请选择打印机',
+    printerHint: '请选择已安装的 ESC/POS 小票机，纸宽应与订单一致。',
+    orders: '打开订单 CSV 文件夹',
+    ordersHint: '已完成的订单按天保存，含测试小票。清空列表不会删除 CSV。',
     sound: {
       label: '声音',
       printing: '打印声和蜂鸣声',
@@ -188,6 +193,9 @@ const zhCN: TranslationKeys = {
     },
   },
   receipts: {
+    print: '打印',
+    spooling: '提交中…',
+
     title: '小票',
     newOne: '新小票',
     newMany: '%{count} 张新小票',
@@ -208,6 +216,10 @@ const zhCN: TranslationKeys = {
     export: '保存原始数据（.bin）',
     exported: '已保存到下载文件夹',
     errors: {
+      printer: '打印失败，请检查打印机、纸宽和连接。',
+      choosePrinter: '请先在设置中选择本地小票机。',
+      archive: '订单文件读写失败，请检查文件夹权限和磁盘空间。',
+
       gone: '该小票已从内存中移除。',
       export: '无法保存文件。',
       copy: '无法复制文本。',

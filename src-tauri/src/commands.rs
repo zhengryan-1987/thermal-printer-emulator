@@ -337,6 +337,80 @@ pub fn get_listener_status(shared: State<'_, Arc<Shared>>) -> ListenerStatus {
     listener::lock(&shared.status).clone()
 }
 
+#[tauri::command]
+pub async fn list_printers() -> Vec<String> {
+    #[cfg(windows)]
+    {
+        tauri::async_runtime::spawn_blocking(crate::printer::installed)
+            .await
+            .unwrap_or_default()
+    }
+    #[cfg(not(windows))]
+    {
+        vec![]
+    }
+}
+
+#[tauri::command]
+pub async fn print_order(
+    shared: State<'_, Arc<Shared>>,
+    id: u64,
+    bitmap: String,
+) -> Result<(), UiError> {
+    let error = || UiError::new("receipts.errors.printer");
+    #[cfg(not(windows))]
+    {
+        let _ = (shared, id, bitmap);
+        Err(error())
+    }
+    #[cfg(windows)]
+    {
+        use base64::Engine as _;
+        let name = lock(&shared.settings).printer.clone();
+        if name.is_empty() {
+            return Err(UiError::new("receipts.errors.choosePrinter"));
+        }
+        let receipt = lock(&shared.receipts)
+            .summary(id)
+            .ok_or_else(|| UiError::new("receipts.errors.gone"))?;
+        if receipt.state != crate::receipts::ReceiptState::Done
+            || !(1..=200_000).contains(&receipt.height)
+            || !matches!(receipt.width, 384 | 576)
+        {
+            return Err(error());
+        }
+        let stride = receipt.width as usize / 8;
+        let length = stride * receipt.height as usize;
+        if bitmap.len() != length.div_ceil(3) * 4 {
+            return Err(error());
+        }
+        let ok = tauri::async_runtime::spawn_blocking(move || {
+            base64::engine::general_purpose::STANDARD
+                .decode(bitmap)
+                .is_ok_and(|bits| {
+                    bits.len() == length && crate::printer::submit(&name, stride, &bits)
+                })
+        })
+        .await
+        .unwrap_or(false);
+        ok.then_some(()).ok_or_else(error)
+    }
+}
+
+#[tauri::command]
+pub async fn open_orders(app: AppHandle) -> Result<(), UiError> {
+    let error = || UiError::new("receipts.errors.archive");
+    tauri::async_runtime::spawn_blocking(move || {
+        let path = crate::archive::folder(&app).map_err(|_| error())?;
+        std::fs::create_dir_all(&path).map_err(|_| error())?;
+        app.opener()
+            .open_path(path.to_string_lossy(), None::<&str>)
+            .map_err(|_| error())
+    })
+    .await
+    .map_err(|_| error())?
+}
+
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;

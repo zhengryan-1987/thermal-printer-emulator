@@ -68,6 +68,13 @@ const en = {
       sent: 'Test sent.',
       pending: 'Apply to save changes.',
     },
+    printer: 'Local receipt printer',
+    selectPrinter: 'Select a printer',
+    printerHint:
+      'Choose an installed ESC/POS printer matching the paper width.',
+    orders: 'Open order CSV folder',
+    ordersHint:
+      'Completed orders including test prints are saved daily. Clearing the list keeps the files.',
     sound: {
       label: 'Sound',
       printing: 'Printing sound and beep',
@@ -193,6 +200,9 @@ const en = {
     },
   },
   receipts: {
+    print: 'Print',
+    spooling: 'Sending…',
+
     title: 'Receipts',
     newOne: 'New receipt',
     newMany: '%{count} new receipts',
@@ -214,6 +224,12 @@ const en = {
     export: 'Save raw bytes (.bin)',
     exported: 'Saved to Downloads',
     errors: {
+      printer:
+        'Printing failed. Check the printer, paper width and connection.',
+      choosePrinter: 'Choose a receipt printer in Settings first.',
+      archive:
+        'Could not access order files. Check folder permissions and free space.',
+
       gone: 'This receipt is no longer in memory.',
       export: "Couldn't save the file.",
       copy: "Couldn't copy the text.",

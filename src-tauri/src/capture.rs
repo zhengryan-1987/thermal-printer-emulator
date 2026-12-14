@@ -186,7 +186,7 @@ impl<'a> Capture<'a> {
 
     fn end(&self, id: u64, state: ReceiptState, cut: Option<Cut>) {
         let push = lock(&self.shared.settings).push.clone();
-        let (summary, text) = {
+        let (summary, text, archive_text) = {
             let mut receipts = lock(&self.shared.receipts);
             receipts.finish(id, state, cut);
             let text = if state == ReceiptState::Done && push.channel != crate::push::Channel::Off {
@@ -194,8 +194,18 @@ impl<'a> Capture<'a> {
             } else {
                 None
             };
-            (receipts.summary(id), text)
+            let archive_text = if state == ReceiptState::Done && self.shared.archive.is_some() {
+                receipts.archive_text(id)
+            } else {
+                None
+            };
+            (receipts.summary(id), text, archive_text)
         };
+        if let (Some(archive), Some(summary), Some(body)) =
+            (&self.shared.archive, &summary, archive_text)
+        {
+            archive.save(summary, body);
+        }
         if let Some(text) = text {
             self.shared.push.enqueue(&self.shared.settings, push, text);
         }

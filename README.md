@@ -171,8 +171,20 @@ most POS software talks to receipt printers. Point the POS at it as a network pr
 **Does it understand ZPL, StarPRNT or PDF?** No, only ESC/POS, the command language of
 Epson and most thermal receipt printers. Other data is ignored.
 
-**Are receipts saved?** They live in memory only: the newest 100, within 32 MB, and are
-gone when the app quits. Save a receipt's `.bin` to keep it.
+**Can I reprint one order?** On Windows, choose an installed ESC/POS printer in
+**Settings → Local receipt printer**. Match its paper width to the receipt, then
+click **Print** on a completed receipt. The queue must support RAW raster printing
+(`GS v 0`). The app sends the preview at printer resolution without replaying cash
+drawer commands. A reprint does not create another order or notification.
+
+**Are orders saved?** Every completed order, including test receipts, is appended to
+a daily UTF-8 CSV in the local application data directory under `Orders`. Use
+**Settings → Open order CSV folder**. A locked daily file gets a separate timestamped
+CSV. The columns are local arrival time, serial, order number, payment method,
+amount paid and full receipt text. Structured fields depend on recognized Chinese
+labels. Image-only jobs have no text. These files remain after clearing the list.
+The app keeps the latest 100 previews within 32 MB in memory. Only these previews
+can be reprinted. Save the raw bytes separately if needed.
 
 **Can I forward receipt text?** In **Settings → Receipt notifications**, choose one
 destination, paste its full HTTPS URL and click **Apply**. Use **Send test** to check
@@ -198,9 +210,8 @@ and update** to install it. Updates are signed, and the app checks the signature
 installing. With a `.deb` or `.rpm`, the button opens the download page instead, since
 your package manager owns the app; the AppImage updates itself.
 
-**Is it safe to leave running?** It only accepts ESC/POS print jobs, never runs or saves
-what it receives, and keeps nothing on disk but its settings and logs (which never hold
-receipt content). To keep it off the network,
+**Is it safe to leave running?** Protect the local CSV files, which can contain customer
+information. Monitor disk usage and remove old files as needed. To limit incoming jobs,
 pick "only this computer" in **Settings**. See [SECURITY.md](SECURITY.md).
 
 ## Troubleshooting

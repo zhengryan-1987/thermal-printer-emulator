@@ -110,3 +110,7 @@ default.
 ## Receipt notifications
 
 test_push (allow-test-push) sends a fixed localized test message to the saved destination. No arguments. Failure returns settings.errors.pushFailed. Settings include push.channel and push.url.
+
+## Local orders and reprints
+
+list_printers returns installed names. print_order accepts id and a base64 monochrome bitmap matching the completed receipt dimensions. open_orders takes no arguments. archive_error signals a failed write.
