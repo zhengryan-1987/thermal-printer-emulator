@@ -14,6 +14,8 @@ test('resolves keys in the active locale', () => {
   expect(translate('receipts.empty')).toBe('Waiting for receipts');
   expect(setLocale('pt-BR')).toBe('pt-BR');
   expect(translate('receipts.empty')).toBe('Aguardando cupons');
+  expect(setLocale('zh-CN')).toBe('zh-CN');
+  expect(translate('receipts.empty')).toBe('等待接收小票');
   expect(setLocale('es')).toBe('es');
   expect(translate('receipts.empty')).toBe('Esperando recibos');
 });

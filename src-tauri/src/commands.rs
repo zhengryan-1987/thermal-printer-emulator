@@ -69,8 +69,7 @@ pub(crate) async fn send_test_receipt(app: &AppHandle) -> Result<(), UiError> {
         let ListenerStatus::Listening { port } = *lock(&shared.status) else {
             return Err(UiError::new("testReceipt.errors.notListening"));
         };
-        let bytes =
-            crate::test_receipt::build(&lock(&shared.settings), Locale::current().strings());
+        let bytes = crate::test_receipt::build(&lock(&shared.settings), Locale::current());
         (port, bytes)
     };
     crate::test_receipt::send(port, &bytes)
@@ -300,7 +299,7 @@ pub fn settings_path(app: &AppHandle) -> tauri::Result<PathBuf> {
     Ok(app.path().app_config_dir()?.join(settings::FILE_NAME))
 }
 
-/// The webview's UI language (`en`, `es` or `pt-BR`).
+/// The webview's UI language (`en`, `es`, `pt-BR` or `zh-CN`).
 #[tauri::command]
 pub fn app_locale() -> &'static str {
     Locale::current().tag()

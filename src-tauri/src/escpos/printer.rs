@@ -122,6 +122,7 @@ struct Line {
 
 pub struct Printer {
     paper: Paper,
+    gbk: Option<encoding_rs::Decoder>,
     /// What `ESC @` goes back to: the configured default (decision 4).
     default_code_page: CodePage,
     code_page: CodePage,
@@ -155,6 +156,7 @@ impl Printer {
     pub fn with_code_page(paper: Paper, code_page: CodePage) -> Self {
         Self {
             paper,
+            gbk: None,
             default_code_page: code_page,
             code_page,
             style: Style::DEFAULT,
@@ -173,7 +175,18 @@ impl Printer {
     }
 
     pub fn apply(&mut self, command: Command, out: &mut Vec<Output>) {
+        if !matches!(command, Command::Text(_)) {
+            self.finish_gbk(out);
+        }
         match command {
+            Command::Text(bytes) if self.code_page == CodePage::Gbk => {
+                let mut decoder = self
+                    .gbk
+                    .take()
+                    .unwrap_or_else(|| encoding_rs::GBK.new_decoder_without_bom_handling());
+                self.put_gbk(&mut decoder, &bytes, false, out);
+                self.gbk = Some(decoder);
+            }
             Command::Text(bytes) => {
                 for byte in bytes {
                     let character = self.code_page.decode(byte);
@@ -325,9 +338,38 @@ impl Printer {
         }
     }
 
+    fn put_gbk(
+        &mut self,
+        decoder: &mut encoding_rs::Decoder,
+        mut bytes: &[u8],
+        last: bool,
+        out: &mut Vec<Output>,
+    ) {
+        let mut text = String::with_capacity(bytes.len().clamp(16, 4096));
+        loop {
+            let (result, read, _) = decoder.decode_to_string(bytes, &mut text, last);
+            for character in text.chars() {
+                self.put(character, out);
+            }
+            if result == encoding_rs::CoderResult::InputEmpty {
+                break;
+            }
+            bytes = &bytes[read..];
+            text.clear();
+        }
+    }
+
+    // A TCP read can split a character. A printer command ends the text run.
+    fn finish_gbk(&mut self, out: &mut Vec<Output>) {
+        if let Some(mut decoder) = self.gbk.take() {
+            self.put_gbk(&mut decoder, &[], true, out);
+        }
+    }
+
     /// End of the stream: prints what is left in the line buffer. A real printer would
     /// hold it until the next `LF`; an emulator that hid it would hide a bug from you.
     pub fn finish(&mut self, out: &mut Vec<Output>) {
+        self.finish_gbk(out);
         self.end_line_if_started(out);
     }
 
@@ -351,6 +393,11 @@ impl Printer {
     fn put(&mut self, character: char, out: &mut Vec<Output>) {
         let style = self.style;
         let (cell_width, cell_height) = style.font.cell();
+        let cell_width = if self.code_page == CodePage::Gbk && !character.is_ascii() {
+            cell_width * 2
+        } else {
+            cell_width
+        };
         let glyph_width = cell_width * u16::from(style.width);
         let advance = (cell_width + self.char_spacing) * u16::from(style.width);
 

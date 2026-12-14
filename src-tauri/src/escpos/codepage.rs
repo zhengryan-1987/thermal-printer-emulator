@@ -14,6 +14,7 @@ pub enum CodePage {
     Cp866,
     Cp852,
     Cp858,
+    Gbk,
 }
 
 impl CodePage {
@@ -33,6 +34,7 @@ impl CodePage {
             17 => Self::Cp866,
             18 => Self::Cp852,
             19 => Self::Cp858,
+            250 => Self::Gbk, // Emulator extension for raw replay.
             _ => return None,
         })
     }
@@ -67,6 +69,7 @@ impl CodePage {
             Self::Cp866 => 17,
             Self::Cp852 => 18,
             Self::Cp858 => 19,
+            Self::Gbk => 250,
         }
     }
 
@@ -82,6 +85,7 @@ impl CodePage {
             Self::Cp866 => "CP866",
             Self::Cp852 => "CP852",
             Self::Cp858 => "CP858",
+            Self::Gbk => "GBK",
         }
     }
 
@@ -96,6 +100,7 @@ impl CodePage {
             Self::Cp866 => &tables::CP866,
             Self::Cp852 => &tables::CP852,
             Self::Cp858 => &tables::CP858,
+            Self::Gbk => &[char::REPLACEMENT_CHARACTER; 128],
         }
     }
 }

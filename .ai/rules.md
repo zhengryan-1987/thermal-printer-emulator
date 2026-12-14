@@ -31,7 +31,7 @@ over clever code.
   labels, which live in Rust tables (`locale.rs`).
 - **English** for everything that is not user-facing copy: identifiers, comments, docs,
   commit messages, `.ai/`.
-- User-facing copy ships in **en, es and pt-BR**, all three in the same change.
+- User-facing copy ships in **en, es, pt-BR and zh-CN**, all four in the same change.
 - `yarn check` passes before a change is done.
 - Any change a `.ai/*.md` doc describes updates that doc **in the same change**.
 
@@ -141,7 +141,7 @@ them with `grep -rn "ponytail:" src src-tauri/src`.
   and cargo test.
 - If you touched the window, tray, capabilities, CSP or `Info.plist`, run `yarn tauri dev`
   and look at it.
-- New user-facing text exists in all three locales.
+- New user-facing text exists in all four locales.
 - Grep the diff: no receipt bytes or text in a `log::` call.
 - Every `.ai/*.md` the change touched is updated.
 

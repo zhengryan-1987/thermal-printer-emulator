@@ -3,7 +3,7 @@ import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 
 import type { IUpdateInfo } from '@/shared/interfaces/emulator';
 
-/** The UI language Rust resolved from the OS: `en`, `es` or `pt-BR`. */
+/** The UI language Rust resolved from the OS: `en`, `es`, `pt-BR` or `zh-CN`. */
 export function getAppLocale(): Promise<string> {
   return invoke<string>('app_locale');
 }

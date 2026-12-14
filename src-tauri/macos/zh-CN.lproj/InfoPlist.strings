@@ -1,0 +1,2 @@
+"NSLocalNetworkUsageDescription" = "接收局域网内收银系统发送的打印任务。";
+"NSDownloadsFolderUsageDescription" = "将小票原始数据保存为下载文件夹中的 .bin 文件。";

@@ -85,7 +85,7 @@ export type IListenerStatus =
 export type IBind = 'lan' | 'local';
 
 /** Mirrors `locale::Language`: `system` follows the OS. */
-export type ILanguage = 'system' | 'en' | 'es' | 'pt-BR';
+export type ILanguage = 'system' | 'en' | 'es' | 'pt-BR' | 'zh-CN';
 
 /** `settings::Theme`: `system` follows the OS. */
 export type ITheme = 'system' | 'light' | 'dark';

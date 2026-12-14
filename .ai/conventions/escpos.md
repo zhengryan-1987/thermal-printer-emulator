@@ -205,3 +205,9 @@ raw bytes with the same parser and returns one `CommandRow` per command:
 
 At most 5,000 rows (`truncated` says when there were more). `get_receipt_commands` copies
 the raw bytes out of the store before parsing, so a large receipt never holds the lock.
+
+## GBK
+
+Table 250 is a local replay extension. The printer keeps a GBK decoder across text
+chunks and flushes it before commands and EOF. Non-ASCII characters occupy two cells.
+The inspector decodes complete runs. Chinese test receipts select GBK explicitly.
