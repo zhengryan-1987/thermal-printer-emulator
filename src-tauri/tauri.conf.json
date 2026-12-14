@@ -57,7 +57,7 @@
       "nsis": {
         "installMode": "perMachine",
         "installerHooks": "./windows/hooks.nsh",
-        "languages": ["English", "Spanish", "PortugueseBR"]
+        "languages": ["English", "SimpChinese", "Spanish", "PortugueseBR"]
       }
     },
     "macOS": {
@@ -65,6 +65,7 @@
       "signingIdentity": "-",
       "files": {
         "Resources/es.lproj/InfoPlist.strings": "./macos/es.lproj/InfoPlist.strings",
+        "Resources/zh-CN.lproj/InfoPlist.strings": "./macos/zh-CN.lproj/InfoPlist.strings",
         "Resources/pt-BR.lproj/InfoPlist.strings": "./macos/pt-BR.lproj/InfoPlist.strings"
       }
     },

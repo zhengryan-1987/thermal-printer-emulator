@@ -1,6 +1,6 @@
 //! A sample receipt, sent to our own listener through its socket like a POS would: it
 //! proves the port is open and shows every kind of output the decoder draws. Text is in the
-//! UI language and in the configured default code page, so it also shows that setting.
+//! UI language. Chinese test receipts select GBK explicitly.
 
 use std::io;
 use std::time::Duration;
@@ -9,8 +9,9 @@ use tokio::io::AsyncWriteExt;
 use tokio::net::TcpStream;
 use tokio::time::timeout;
 
+use crate::escpos::codepage::CodePage;
 use crate::escpos::model::Paper;
-use crate::locale::Strings;
+use crate::locale::Locale;
 use crate::settings::Settings;
 
 const SEND_TIMEOUT: Duration = Duration::from_secs(5);
@@ -19,8 +20,14 @@ const GS: u8 = 0x1d;
 const REPOSITORY: &str = "https://github.com/AstrOOnauta/thermal-printer-emulator";
 
 /// ESC/POS bytes of the test receipt.
-pub fn build(settings: &Settings, text: &Strings) -> Vec<u8> {
-    let page = settings.code_page();
+pub fn build(settings: &Settings, locale: Locale) -> Vec<u8> {
+    let text = locale.strings();
+    let default = settings.code_page();
+    let page = if locale != Locale::ZhCn {
+        default
+    } else {
+        CodePage::Gbk
+    };
     let columns = match settings.paper {
         Paper::Mm80 => 48,
         Paper::Mm58 => 32,
@@ -30,12 +37,19 @@ pub fn build(settings: &Settings, text: &Strings) -> Vec<u8> {
         Paper::Mm58 => "58 mm",
     };
     let line = |out: &mut Vec<u8>, content: &str| {
-        out.extend(content.chars().map(|character| page.encode(character)));
+        if page == CodePage::Gbk {
+            out.extend_from_slice(&encoding_rs::GBK.encode(content).0);
+        } else {
+            out.extend(content.chars().map(|character| page.encode(character)));
+        }
         out.push(b'\n');
     };
     let rule = "-".repeat(columns);
 
     let mut out = vec![ESC, b'@'];
+    if page != default {
+        out.extend([ESC, b't', page.table()]);
+    }
     out.extend([ESC, b'a', 1, ESC, b'!', 0x38]);
     line(&mut out, text.test_title);
     out.extend([ESC, b'!', 0]);
@@ -50,7 +64,11 @@ pub fn build(settings: &Settings, text: &Strings) -> Vec<u8> {
         &format!("{} {}", text.test_code_page, page.name()),
     );
     line(&mut out, &rule);
-    line(&mut out, "Ação Café Ñandú Ü € £ ½ ─│┌┐");
+    if page == CodePage::Gbk {
+        line(&mut out, "中文打印测试 123.45");
+    } else {
+        line(&mut out, "Ação Café Ñandú Ü € £ ½ ─│┌┐");
+    }
     out.extend([ESC, b'E', 1]);
     line(&mut out, text.test_bold);
     out.extend([ESC, b'E', 0, ESC, b'-', 1]);
@@ -104,15 +122,21 @@ mod tests {
     use super::*;
     use crate::escpos::model::{Block, Output};
     use crate::escpos::Decoder;
-    use crate::locale::Locale;
 
     fn decode(settings: &Settings) -> (Vec<Output>, usize) {
         let mut decoder = Decoder::new(settings.paper, settings.code_page());
         let mut tagged = Vec::new();
-        decoder.feed(&build(settings, Locale::PtBr.strings()), &mut tagged);
+        decoder.feed(&build(settings, Locale::PtBr), &mut tagged);
         let mut outputs: Vec<Output> = tagged.into_iter().map(|(output, _)| output).collect();
         decoder.finish(&mut outputs);
         (outputs, decoder.unknown_commands())
+    }
+
+    #[test]
+    fn chinese_test_receipt_selects_gbk() {
+        let bytes = build(&Settings::default(), Locale::ZhCn);
+        assert!(bytes.starts_with(b"\x1b@\x1bt\xfa"));
+        assert!(bytes.windows(4).any(|w| w == b"\xd6\xd0\xce\xc4"));
     }
 
     #[test]

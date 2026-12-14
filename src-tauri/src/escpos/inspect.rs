@@ -132,6 +132,11 @@ fn printable(bytes: &[u8]) -> String {
 fn describe(command: &Command, page: &mut CodePage, default: CodePage) -> (&'static str, String) {
     let n = |value: &dyn std::fmt::Display| format!("n={value}");
     match command {
+        Command::Text(bytes) if *page == CodePage::Gbk => {
+            let prefix = &bytes[..bytes.len().min(4 * (MAX_TEXT_SHOWN + 1))];
+            let (text, _) = encoding_rs::GBK.decode_without_bom_handling(prefix);
+            ("text", shorten(text.into_owned(), MAX_TEXT_SHOWN))
+        }
         Command::Text(bytes) => {
             let text: String = bytes
                 .iter()
@@ -271,6 +276,7 @@ mod tests {
 
     #[test]
     fn text_follows_the_selected_code_page() {
+        assert_eq!(rows(b"\x1bt\xfa\xd6\xd0\xce\xc4")[1].detail, "中文");
         let all = rows(b"\x1bt\x02\xc6\x1b@\xc6");
         assert_eq!(all[0].detail, "CP850");
         assert_eq!(all[1].detail, "ã");

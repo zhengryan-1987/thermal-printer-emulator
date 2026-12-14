@@ -21,9 +21,11 @@ pub enum Language {
     Es,
     #[serde(rename = "pt-BR")]
     PtBr,
+    #[serde(rename = "zh-CN")]
+    ZhCn,
 }
 
-/// The chosen `Language` as 0 (system) to 3. A process-wide value read by every menu.
+/// The chosen `Language` as 0 (system) to 4. A process-wide value read by every menu.
 static PREFERENCE: AtomicU8 = AtomicU8::new(0);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -31,6 +33,7 @@ pub enum Locale {
     En,
     Es,
     PtBr,
+    ZhCn,
 }
 
 impl Locale {
@@ -43,6 +46,7 @@ impl Locale {
             .unwrap_or_default()
             .to_ascii_lowercase();
         match language.as_str() {
+            "zh" => Self::ZhCn,
             "pt" => Self::PtBr,
             "es" => Self::Es,
             _ => Self::En,
@@ -65,6 +69,7 @@ impl Locale {
             1 => Self::En,
             2 => Self::Es,
             3 => Self::PtBr,
+            4 => Self::ZhCn,
             _ => Self::system(),
         }
     }
@@ -76,6 +81,7 @@ impl Locale {
             Language::En => 1,
             Language::Es => 2,
             Language::PtBr => 3,
+            Language::ZhCn => 4,
         };
         PREFERENCE.store(value, Ordering::Relaxed);
     }
@@ -86,6 +92,7 @@ impl Locale {
             Self::En => "en",
             Self::Es => "es",
             Self::PtBr => "pt-BR",
+            Self::ZhCn => "zh-CN",
         }
     }
 
@@ -95,6 +102,7 @@ impl Locale {
             Self::En => &EN,
             Self::Es => &ES,
             Self::PtBr => &PT_BR,
+            Self::ZhCn => &ZH_CN,
         }
     }
 }
@@ -148,6 +156,45 @@ pub struct MenuStrings {
     pub paste: &'static str,
     pub select_all: &'static str,
 }
+
+const ZH_CN: Strings = Strings {
+    open: "打开",
+    autostart: "登录时启动",
+    logs: "查看日志",
+    quit: "退出",
+    #[cfg(target_os = "macos")]
+    menu: MenuStrings {
+        close_window: "关闭窗口",
+        close: "关闭",
+        about: "关于 Thermal Printer Emulator",
+        made_by: "作者 {author}",
+        edit: "编辑",
+        undo: "撤销",
+        redo: "重做",
+        cut: "剪切",
+        copy: "复制",
+        paste: "粘贴",
+        select_all: "全选",
+    },
+    starting: "正在启动…",
+    listening: "正在监听端口 {port}",
+    port_in_use: "端口 {port} 已被占用",
+    port_denied: "端口 {port} 访问受限",
+    port_failed: "无法打开端口 {port}",
+    print_test: "打印测试小票",
+    unseen: "{count} 张新小票",
+    update_install: "重启并更新至 {version}",
+    update_download: "下载版本 {version}",
+    test_title: "测试小票",
+    test_working: "模拟器运行正常。",
+    test_port: "端口：",
+    test_paper: "纸宽：",
+    test_code_page: "代码页：",
+    test_bold: "加粗",
+    test_underline: "下划线",
+    test_reverse: "反白",
+    test_font_b: "字体 B：字号更小，每行可打印更多字符。",
+};
 
 const EN: Strings = Strings {
     open: "Open",
@@ -273,6 +320,7 @@ mod tests {
     #[test]
     fn resolves_os_tags() {
         for (tag, expected) in [
+            ("zh_CN.UTF-8", Locale::ZhCn),
             ("pt-BR", Locale::PtBr),
             ("pt_PT.UTF-8", Locale::PtBr),
             ("es", Locale::Es),

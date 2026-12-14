@@ -42,7 +42,7 @@ no paper, no hardware, no terminal.
   counts new receipts on its icon.
 - **Updates itself**: checks for a new version once a day and installs it when you click.
 - **Light or dark**, paper zoom from 75 to 200 %, keyboard shortcuts, and an interface in
-  English, Spanish and Brazilian Portuguese.
+  English, Spanish, Brazilian Portuguese and Simplified Chinese.
 
 ## Installation
 
@@ -226,6 +226,12 @@ cut, when the connection closes, or after 5 minutes without data.
 
 The code page in use lacks them. The POS selects one with `ESC t`; until it does, the
 default code page in **Settings** applies.
+
+For Chinese receipts, choose **Settings → Default code page → GBK** and reconnect the
+POS. Set the POS to GBK (CP936). The interface language is independent. **Settings →
+Language → 简体中文** changes the window and tray immediately. The Chinese test receipt
+selects GBK itself. The emulator reserves `ESC t 250` for GBK replay. This extension is
+not a standard Epson table number.
 
 </details>
 

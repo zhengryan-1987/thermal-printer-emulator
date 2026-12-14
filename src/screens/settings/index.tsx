@@ -32,6 +32,7 @@ const CODE_PAGES: { table: number; label: TranslationScope }[] = [
   { table: 16, label: 'settings.codePages.wpc1252' },
   { table: 17, label: 'settings.codePages.cp866' },
   { table: 18, label: 'settings.codePages.cp852' },
+  { table: 250, label: 'settings.codePages.gbk' },
   { table: 19, label: 'settings.codePages.cp858' },
 ];
 
@@ -39,6 +40,7 @@ const CODE_PAGES: { table: number; label: TranslationScope }[] = [
 const LANGUAGES: { value: Exclude<ILanguage, 'system'>; name: string }[] = [
   { value: 'en', name: 'English' },
   { value: 'es', name: 'Español' },
+  { value: 'zh-CN', name: '简体中文' },
   { value: 'pt-BR', name: 'Português (Brasil)' },
 ];
 

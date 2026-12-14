@@ -50,6 +50,7 @@ const ptBR: TranslationKeys = {
       wpc1252: 'WPC1252 · Windows Latin 1',
       cp866: 'CP866 · Cirílico',
       cp852: 'CP852 · Latin 2',
+      gbk: 'GBK · Chinês simplificado',
       cp858: 'CP858 · Latin 1 com €',
     },
     sound: {

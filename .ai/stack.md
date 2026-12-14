@@ -122,7 +122,7 @@ Changing one is a product decision: update this list.
 | Bundler           | **Vite 8** (dev server on fixed port 1420)                                                                                                                                                                                   |
 | UI                | **Tailwind CSS v4** via `@tailwindcss/vite`, neutral tokens that follow the OS theme                                                                                                                                         |
 | Class composition | `clsx` + `tailwind-merge` via `cn()`                                                                                                                                                                                         |
-| i18n              | Typed dictionaries (en, es, pt-BR) + `t()`, no library; the locale comes from Rust                                                                                                                                           |
+| i18n              | Typed dictionaries (en, es, pt-BR, zh-CN) + `t()`, no library; the locale comes from Rust                                                                                                                                    |
 | Tests             | **Vitest** (webview, colocated `*.test.ts`), `cargo test` (Rust)                                                                                                                                                             |
 | Quality           | ESLint 10 flat config (typescript-eslint, `@eslint-react`, React Hooks, React Refresh) + Prettier + Husky + lint-staged; `cargo fmt` + `clippy -D warnings`                                                                  |
 | Package manager   | **Yarn 4** via Corepack, `nodeLinker: node-modules`                                                                                                                                                                          |
@@ -245,3 +245,5 @@ folders it creates (desktop only).
 | User-facing text          | key in `src/shared/translations/en.ts`, then `es.ts` and `pt-BR.ts`                                                        |
 | Native menu label         | `Strings` tables in `src-tauri/src/locale.rs`                                                                              |
 | Pure helper               | `src/shared/utils/<name>.ts` + `<name>.test.ts`                                                                            |
+
+GBK uses `encoding_rs` for streaming multibyte decoding and test receipt encoding, which Rust std does not provide.

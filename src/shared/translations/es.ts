@@ -50,6 +50,7 @@ const es: TranslationKeys = {
       wpc1252: 'WPC1252 · Windows Latín 1',
       cp866: 'CP866 · Cirílico',
       cp852: 'CP852 · Latín 2',
+      gbk: 'GBK · Chino simplificado',
       cp858: 'CP858 · Latín 1 con €',
     },
     sound: {

@@ -52,6 +52,7 @@ const en = {
       wpc1252: 'WPC1252 · Windows Latin 1',
       cp866: 'CP866 · Cyrillic',
       cp852: 'CP852 · Latin 2',
+      gbk: 'GBK · Simplified Chinese',
       cp858: 'CP858 · Latin 1 with €',
     },
     sound: {

@@ -68,7 +68,7 @@ function drawSegment(
     context.save();
     context.translate(x, baseline);
     context.scale(scaleX, segment.height);
-    context.fillText(character, 0, 0);
+    context.fillText(character, 0, 0, segment.advance / scaleX);
     context.restore();
     if (segment.underline > 0) {
       context.fillStyle = segment.reverse ? PAPER : INK;

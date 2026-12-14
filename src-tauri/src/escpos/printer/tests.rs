@@ -507,3 +507,29 @@ fn out_of_range_settings_keep_the_previous_value() {
         "GS w, GS h"
     );
 }
+
+#[test]
+fn gbk_survives_split_reads_and_respects_commands() {
+    let mut printer = Printer::with_code_page(Paper::Mm80, CodePage::Gbk);
+    let mut out = Vec::new();
+    for byte in [0xd6, 0xd0, 0xce, 0xc4, b'!', 0x81] {
+        printer.apply(Command::Text(vec![byte]), &mut out);
+    }
+    printer.apply(Command::LineFeed, &mut out);
+    let Output::Block(Block::Line { segments, .. }) = &out[0] else {
+        panic!()
+    };
+    assert_eq!(texts(segments), [(0, "中文"), (48, "!"), (60, "�")]);
+    assert_eq!(texts(&lines(b"\x1bt\xfa\xd6\xd0\x1b@A")[0]), [(0, "A")]);
+}
+
+#[test]
+fn gbk_wraps_after_24_hanzi_and_flushes_at_eof() {
+    let mut bytes = b"\x1bt\xfa".to_vec();
+    bytes.extend([0xd6, 0xd0].repeat(24));
+    bytes.push(0x81);
+    let printed = lines(&bytes);
+    assert_eq!(printed.len(), 2);
+    assert_eq!(printed[0][0].text, "中".repeat(24));
+    assert_eq!(printed[1][0].text, "�");
+}

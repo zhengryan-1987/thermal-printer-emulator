@@ -1,6 +1,7 @@
 import { getAppLocale } from '@/shared/api/app';
 import en, { type TranslationKeys } from '@/shared/translations/en';
 import es from '@/shared/translations/es';
+import zhCN from '@/shared/translations/zh-CN';
 import ptBR from '@/shared/translations/pt-BR';
 
 type DotNotation<T, Prefix extends string = ''> = {
@@ -12,7 +13,12 @@ type DotNotation<T, Prefix extends string = ''> = {
 export type TranslationScope = DotNotation<TranslationKeys>;
 
 /** Keyed by the tags Rust's `app_locale` returns. */
-const LOCALES: Record<string, TranslationKeys> = { en, es, 'pt-BR': ptBR };
+const LOCALES: Record<string, TranslationKeys> = {
+  en,
+  es,
+  'pt-BR': ptBR,
+  'zh-CN': zhCN,
+};
 
 let messages: TranslationKeys = en;
 let currentTag = 'en';
