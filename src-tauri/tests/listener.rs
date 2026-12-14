@@ -386,3 +386,23 @@ async fn answers_status_requests_on_the_socket() {
         .expect("reads");
     assert_eq!(&name, b"_Thermal Printer Emulator\0");
 }
+
+#[tokio::test]
+async fn decodes_gbk_across_tcp_reads() {
+    use thermal_printer_emulator_lib::escpos::model::Block;
+    let harness = Harness::start(FAST).await;
+    listener::lock(&harness.shared.settings).code_page = 250;
+    let mut stream = harness.connect().await;
+    stream.write_all(b"\x1b@A\n\xd6").await.expect("writes");
+    harness.receipts_when(1, ReceiptState::Printing).await;
+    stream.write_all(b"\xd0\xce\xc4\n").await.expect("writes");
+    stream.shutdown().await.expect("closes");
+    let receipts = harness.receipts_when(1, ReceiptState::Done).await;
+    let view = listener::lock(&harness.shared.receipts)
+        .view(receipts[0].id)
+        .expect("exists");
+    let Block::Line { segments, .. } = &view.blocks[1] else {
+        panic!()
+    };
+    assert_eq!(segments[0].text, "中文");
+}
