@@ -1,8 +1,7 @@
 /**
  * How long new paper takes to come out. A thermal printer feeds about 1200 dots per
  * second, and one dot is one CSS pixel here; very short or very long receipts are clamped
- * so the motion stays readable. The CSS reveal (`.paper-print`) and the list's scroll use
- * the same duration and curve, which keeps the printed edge on the window's bottom edge.
+ * so the motion stays readable. The same timing is used for jumping to the newest order.
  */
 const DOTS_PER_MS = 1.2;
 export const FEED_MIN_MS = 300;

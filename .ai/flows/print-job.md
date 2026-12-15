@@ -124,33 +124,19 @@ never stays "printing" and in memory.
 
 ## Webview: receipts on paper
 
-`ReceiptsScreen` shows the receipts **oldest first, newest at the bottom**, like a paper
-roll, each as a `ReceiptCard`: a header (local time, with the date when it is not from
+`ReceiptsScreen` shows the receipts **newest first**, each as a `ReceiptCard`: a header (local time, with the date when it is not from
 today, client IP, size, state when not
 `done`, "Drawer opened" / "Beep ×n" badges) and the paper, white in both themes, with a
 torn edge when the receipt was cut. Drawing details in `design-system.md` § Receipt
 rendering.
 
-- **Following the end** (`use-follow-bottom.ts`): while the user is at the end (within
-  64 px), the list follows new paper; once they scroll up to read, it stays put and a pill
-  ("↓ New receipt" / "↓ 3 new receipts") counts what arrived; clicking it goes to the end.
-  The list opens at the end. Arrivals are counted by id (ids only grow), so the count is
-  right at the 100-receipt limit too. When the oldest receipts are dropped while the user
-  reads above the end, the list scrolls by their height so the receipt being read stays
-  put (each card's `offsetTop` is compared with the last change's, `data-receipt-id`).
-  Clearing (the list unmounts) starts over: at the end, nothing unseen. The scroller has `overflow-anchor: none`: it positions itself,
-  and the browser's scroll anchoring must not move it too. Scroll writes go through a ref
-  (the React Compiler forbids mutating a state-held element).
-- **Paper feed**: a receipt that finishes while the window is open (`ended_at` after the
-  screen opened) is revealed top to bottom (`.paper-print`, a `clip-path` animation), and,
-  when the user is at the end, the list scrolls to the end with the **same duration and
-  curve** (`paper-feed.ts`: about 1200 dots/s like a thermal printer, clamped to
-  300–1400 ms; `easeOutCubic` = `--ease-out-cubic`). The printed edge then stays on the
-  window's bottom edge, like paper leaving a printer's slot. Scroll events caused by the
-  feed are ignored; a wheel, touch, pointer press (a scrollbar drag) or key from the user
-  stops it. More paper arriving
-  mid-feed retargets it. Reduced motion: no scroll animation, a 150 ms fade instead of the
-  reveal. Receipts already there when the window opens never animate.
+- **Following the top** (`use-follow-top.ts`): the screen reverses a copy of the
+  oldest-first bridge array. Within 16 px of the top, arrivals stay in view. Further
+  down, compare card positions before and after the update to preserve the visible
+  order. The ↑ pill counts new ids and jumps back to the latest receipt. Clearing
+  the list resets the count. Native scroll anchoring stays off.
+- **Paper feed**: newly completed receipts reveal from top to bottom. Returning to
+  the top uses the feed timing unless the user prefers reduced motion.
 - Canvases get their CSS size at render (`Slice`), not when drawn: a canvas without one is
   300×150 until its effect runs, and that brief shrink moved the scroll position.
 

@@ -1,9 +1,10 @@
+import { newestFirst } from './receipt-order';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { onArchiveError } from '@/shared/api/emulator';
 import { ReceiptCard } from '@/screens/receipts/receipt-card';
 import { TestReceiptButton } from '@/screens/receipts/test-receipt-button';
-import { useFollowBottom } from '@/screens/receipts/use-follow-bottom';
+import { useFollowTop } from '@/screens/receipts/use-follow-top';
 import type { ITestReceipt } from '@/shared/hooks/use-test-receipt';
 import { useTranslation } from '@/shared/hooks/use-translation';
 import type { IReceiptSummary } from '@/shared/interfaces/emulator';
@@ -23,7 +24,7 @@ interface IReceiptsScreenProps {
   scale: number;
 }
 
-/** The printed receipts on paper, oldest first: the newest is at the bottom, like a roll. */
+/** The printed receipts on paper, newest first. */
 export function ReceiptsScreen({
   receipts,
   address,
@@ -53,7 +54,7 @@ export function ReceiptsScreen({
     }
   }, []);
   const heardRef = useRef<Set<number> | null>(null);
-  const { unseen, jumpToEnd } = useFollowBottom(
+  const { unseen, jumpToTop } = useFollowTop(
     scrollerRef,
     scroller,
     receipts,
@@ -115,7 +116,7 @@ export function ReceiptsScreen({
           {t('receipts.errors.archive')}
         </p>
       )}
-      {/* overflow-anchor: none, the list scrolls itself (use-follow-bottom); the browser's
+      {/* overflow-anchor: none, the list scrolls itself (use-follow-top); the browser's
           scroll anchoring must not move it too. */}
       <section
         ref={attachScroller}
@@ -127,7 +128,7 @@ export function ReceiptsScreen({
         {/* w-max + min-w-full: a zoomed receipt wider than the window scrolls sideways
             from its left edge instead of being cut off by centering. */}
         <ol className="flex w-max min-w-full flex-col items-center gap-8">
-          {receipts.map((receipt) => (
+          {newestFirst(receipts).map((receipt) => (
             <ReceiptCard
               key={receipt.id}
               receipt={receipt}
@@ -142,10 +143,10 @@ export function ReceiptsScreen({
       {unseen > 0 && (
         <button
           type="button"
-          onClick={jumpToEnd}
-          className="absolute bottom-4 left-1/2 z-(--z-pill) -translate-x-1/2 cursor-pointer rounded-full bg-ink px-4 py-1.5 text-sm font-medium text-surface shadow-lg transition-opacity hover:opacity-90"
+          onClick={jumpToTop}
+          className="absolute top-4 left-1/2 z-(--z-pill) -translate-x-1/2 cursor-pointer rounded-full bg-ink px-4 py-1.5 text-sm font-medium text-surface shadow-lg transition-opacity hover:opacity-90"
         >
-          ↓{' '}
+          ↑{' '}
           {unseen === 1
             ? t('receipts.newOne')
             : t('receipts.newMany', { count: unseen })}

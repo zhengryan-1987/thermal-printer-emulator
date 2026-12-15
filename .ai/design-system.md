@@ -72,7 +72,7 @@ the printer's cells (see Receipt rendering below).
   happened: the panel opening, a receipt printing. Every animation has a
   `prefers-reduced-motion` path (none, or a short fade).
 - **The paper feed** is the one signature motion: a new receipt is revealed top to bottom
-  while the list scrolls with it at printer speed (`flows/print-job.md` § Webview).
+  at the top of the list (`flows/print-job.md` § Webview).
 - **Receipt header**: as wide as the paper. Facts on the left in muted text, separated
   by `·` (only the time in ink; the date joins the facts when the receipt is not from
   today); on narrow paper they wrap inside their own block. Actions on the right, on the

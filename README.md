@@ -171,6 +171,9 @@ most POS software talks to receipt printers. Point the POS at it as a network pr
 **Does it understand ZPL, StarPRNT or PDF?** No, only ESC/POS, the command language of
 Epson and most thermal receipt printers. Other data is ignored.
 
+**Where is the latest order?** New receipts appear at the top. Scroll down to read
+older receipts. Click the ↑ notification to jump back to the newest one.
+
 **Can I reprint one order?** On Windows, choose an installed ESC/POS printer in
 **Settings → Local receipt printer**. Match its paper width to the receipt, then
 click **Print** on a completed receipt. The queue must support RAW raster printing
