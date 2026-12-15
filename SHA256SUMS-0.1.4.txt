@@ -1,0 +1,1 @@
+4df6eff29c8b548dc913f8e64b68ea9f4f1f4ea24f17a4b80a63a8060f2b71af  Thermal-Printer-Emulator_0.1.4_x64-setup.exe
