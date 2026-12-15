@@ -275,9 +275,13 @@ mod tests {
         capture.finish(ReceiptState::Done);
         let (target, body) = rx.try_recv().expect("push");
         let (_, request) = target.request(&body).expect("payload");
-        assert_eq!(request["title"], "83号（支付宝：300元，让价3元）");
+        assert_eq!(request["title"], "83号（支付宝:300元，让价:3元）");
         let body = request["body"].as_str().expect("body");
-        assert!(body.len() <= 2048 && body.contains("英语本 1.5 2 3.00") && !body.contains("合计"));
+        assert!(
+            body.len() <= 2048
+                && body.contains("1.英语本 1.50 2/个 3.00")
+                && body.ends_with("…\n合计                             200   300.00")
+        );
     }
 
     #[test]

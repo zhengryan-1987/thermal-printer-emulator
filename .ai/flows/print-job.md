@@ -291,7 +291,8 @@ Capture::end enqueues nonempty receipt text only on Done. A cut and a clean EOF 
 Bark formats Chinese sales receipts at delivery time. The title uses the receipt
 serial, payment method, amount paid and any explicit nonzero discount. Mixed
 payments fall back to the serial. Bark can inspect up to 64 KiB of receipt text
-before reducing the body to a 2048-byte item summary with complete rows. Both
+before reducing the body to a 2048-byte item summary with numbered rows, units and two-decimal prices.
+The footer keeps the printed quantity and total, falling back to sums of parsed items. Both
 Bark and Feishu Base use sale.rs to recognize numbered and wrapped items.
 Other destinations and the stored receipt keep the original text.
 

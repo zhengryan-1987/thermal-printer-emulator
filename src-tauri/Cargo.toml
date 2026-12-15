@@ -1,6 +1,6 @@
 [package]
 name = "thermal-printer-emulator"
-version = "0.1.8"
+version = "0.1.9"
 description = "Thermal printer emulator and virtual thermal printer for ESC/POS"
 authors = ["Willian Barbosa Lima do Nascimento"]
 license = "MIT"

@@ -9,6 +9,7 @@ pub fn money(s: &str) -> Option<f64> {
 }
 
 pub struct Item {
+    pub number: Option<String>,
     pub name: String,
     pub each: f64,
     pub quantity: f64,
@@ -34,14 +35,17 @@ fn item(line: &str) -> Option<Item> {
     let unit = count[split..].trim_start_matches('/');
     let each = money(parts.pop()?)?;
     let name = parts.join(" ");
-    let name = name
+    let (number, name) = name
         .split_once(['.', '、'])
         .filter(|(n, _)| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
-        .map_or(name.as_str(), |(_, s)| s.trim());
+        .map_or((None, name.as_str()), |(n, s)| {
+            (Some(n.to_owned()), s.trim())
+        });
     if name.is_empty() || name.starts_with("合计") {
         return None;
     }
     Some(Item {
+        number,
         name: name.to_owned(),
         each,
         quantity,

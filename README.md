@@ -224,7 +224,9 @@ delivery without sending a receipt. Select **Off** and apply to remove the URL.
 - Bark: `https://api.day.app/DEVICE_KEY` (omit sample title and body).
   Chinese sales notifications show the serial number, payment method, amount
   paid and any explicit nonzero discount. The body lists recognized products,
-  unit prices, quantities and totals. Bark inspects up to 64 KiB of text and
+  item numbers, unit prices, quantities with units and line amounts. The final
+  row shows total quantity and amount, even when the item list is shortened.
+  Bark inspects up to 64 KiB of text and
   limits the summary to 2048 bytes. Unrecognized sales may lack item details.
 - WeCom: `https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=BOT_KEY`.
 - Feishu: `https://open.feishu.cn/open-apis/bot/v2/hook/BOT_KEY`. Bots requiring a

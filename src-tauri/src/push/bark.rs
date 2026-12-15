@@ -138,15 +138,32 @@ pub(super) fn title(text: &str) -> String {
     let prefix = order.serial.map_or_else(String::new, |n| format!("{n}号"));
     let discount = order
         .discount
-        .map_or_else(String::new, |d| format!("，让价{d}元"));
+        .map_or_else(String::new, |d| format!("，让价:{d}元"));
     match (order.method, order.paid) {
-        (Some(name), Some(sum)) => format!("{prefix}（{name}：{sum}元{discount}）"),
+        (Some(name), Some(sum)) => format!("{prefix}（{name}:{sum}元{discount}）"),
         _ if !prefix.is_empty() => prefix,
         _ => "Thermal Printer Emulator".to_owned(),
     }
 }
 
-const RULE: &str = "------------------------";
+const RULE: &str = "-----------------------------------";
+
+fn totals(text: &str, items: &[crate::sale::Item]) -> String {
+    // Use the printed merchandise total even when the payment differs or a row was missed.
+    let printed = text.lines().find_map(|line| {
+        let rest = line.trim_start().strip_prefix("合计")?;
+        let mut fields = rest.trim_start_matches([':', '：']).split_whitespace();
+        let quantity = crate::sale::money(fields.next()?.split('/').next()?)?;
+        let total = crate::sale::money(fields.next()?)?;
+        Some((quantity, total))
+    });
+    let (quantity, total) = printed.unwrap_or_else(|| {
+        let count: f64 = items.iter().map(|i| i.quantity).sum();
+        let cents: f64 = items.iter().map(|i| (i.price * 100.0).round()).sum();
+        ((count * 1_000_000.0).round() / 1_000_000.0, cents / 100.0)
+    });
+    format!("合计{quantity:>32}{total:>9.2}")
+}
 
 pub(super) fn layout(text: &str) -> String {
     let items = crate::sale::items(text);
@@ -163,19 +180,26 @@ pub(super) fn layout(text: &str) -> String {
             .take(100)
             .collect();
     }
-    let mut body = format!("{RULE}\n商品 单价 数量 价格（￥）\n");
-    for item in items {
+    let footer = totals(text, &items);
+    let mut body = format!("商品 单价 数量 价格（￥）\n{RULE}\n");
+    for (index, item) in items.into_iter().enumerate() {
+        let number = item.number.unwrap_or_else(|| (index + 1).to_string());
+        let unit = if item.unit.is_empty() {
+            String::new()
+        } else {
+            format!("/{}", item.unit)
+        };
         let row = format!(
-            "{} {} {} {:.2}\n",
+            "{number}.{} {:.2} {}{unit} {:.2}\n",
             item.name, item.each, item.quantity, item.price
         );
-        if body.len() + row.len() + RULE.len() + 4 > 2048 {
+        if body.len() + row.len() + footer.len() + "…\n".len() > 2048 {
             body.push_str("…\n");
             break;
         }
         body.push_str(&row);
     }
-    body.push_str(RULE);
+    body.push_str(&footer);
     body
 }
 
@@ -186,13 +210,28 @@ mod tests {
     #[test]
     fn uses_serial_and_paid_amount_instead_of_order_id_or_change() {
         let text = "流水号:4\n订单号:12345678\n实付金额   70.00\n现金  70.00\n付款合计 70.00\n现金实收 100.00";
-        assert_eq!(title(text), "4号（现金：70元）");
-        assert_eq!(title("流水号：5\n微信支付  70.50"), "5号（微信：70.5元）");
+        assert_eq!(title(text), "4号（现金:70元）");
+        assert_eq!(title("流水号：5\n微信支付  70.50"), "5号（微信:70.5元）");
         assert_eq!(
             title("流水号:6\n付款方式：支付宝\n实付金额 ￥9.05"),
-            "6号（支付宝：9.05元）"
+            "6号（支付宝:9.05元）"
         );
         assert_eq!(title("流水号:7\n现金 3.00\n微信 4.00"), "7号");
+    }
+
+    #[test]
+    fn exact_wechat_receipt() {
+        let input="流水号:3\n商品 单价 数量 价格(￥)\n1.3-6凤凰双汇英语 1.50 2/个 3.00\n合计 2 3.00\n让价 -1.00\n微信支付 3.00";
+        assert_eq!(title(input), "3号（微信:3元，让价:1元）");
+        assert_eq!(layout(input),"商品 单价 数量 价格（￥）\n-----------------------------------\n1.3-6凤凰双汇英语 1.50 2/个 3.00\n合计                               2     3.00");
+    }
+
+    #[test]
+    fn keeps_pos_number_and_printed_totals() {
+        let input = "商品 单价 数量 价格\n4.文具 2 1/ 套 2\n合计 12 35.00\n实付金额 34.00";
+        let body = layout(input);
+        assert!(body.contains("4.文具 2.00 1/套 2.00"));
+        assert!(body.ends_with("合计                              12    35.00"));
     }
 
     #[test]
@@ -200,22 +239,22 @@ mod tests {
         let input = "商品                  单价\n  数量  价格(￥)\n1.7-9凤凰双汇英语     1.50\n  2/个      3.00\n本\n合计";
         assert_eq!(
             layout(input),
-            format!("{RULE}\n商品 单价 数量 价格（￥）\n7-9凤凰双汇英语本 1.5 2 3.00\n{RULE}")
+            format!("商品 单价 数量 价格（￥）\n{RULE}\n1.7-9凤凰双汇英语本 1.50 2/个 3.00\n合计                               2     3.00")
         );
     }
 
     #[test]
     fn summarizes_only_goods_and_discount() {
         let receipt="晨光文具永怡店\n流水号:83\n订单号:1012612\n商品 单价 数量 价格(￥)\n------办公文体(3.00)------\n1.7-9凤凰双汇英语 1.50 2/个 3.00\n本\n---书本(15.00)---\n2.新版教育书 15.00 1/ 个 15.00\n合计 3 18.00\n让价（￥） -3.00\n实付金额 18.00\n支付宝 18.00\n操作员:永怡文具店\n电话:12345";
-        assert_eq!(title(receipt), "83号（支付宝：18元，让价3元）");
-        assert_eq!(layout(receipt),format!("{RULE}\n商品 单价 数量 价格（￥）\n7-9凤凰双汇英语本 1.5 2 3.00\n新版教育书 15 1 15.00\n{RULE}"));
+        assert_eq!(title(receipt), "83号（支付宝:18元，让价:3元）");
+        assert_eq!(layout(receipt),format!("商品 单价 数量 价格（￥）\n{RULE}\n1.7-9凤凰双汇英语本 1.50 2/个 3.00\n2.新版教育书 15.00 1/个 15.00\n合计                               3    18.00"));
         assert_eq!(
             title("流水号:1\n现金 3.00\n整单让价:0.00"),
-            "1号（现金：3元）"
+            "1号（现金:3元）"
         );
         assert_eq!(
             title("流水号:2\n微信 3.00\n让价:0.50"),
-            "2号（微信：3元，让价0.5元）"
+            "2号（微信:3元，让价:0.5元）"
         );
         assert!(!layout("流水号:1\n订单号:12345").contains("12345"));
     }
