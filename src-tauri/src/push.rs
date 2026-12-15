@@ -124,7 +124,13 @@ impl Push {
 }
 
 // WeCom limits a text message to 2048 UTF-8 bytes. Leave room for an ellipsis.
-pub fn receipt_text(blocks: &[Block]) -> String {
+pub fn receipt_text(blocks: &[Block], channel: Channel) -> String {
+    // Bark extracts payment details near the end before limiting its outgoing summary.
+    let limit = if channel == Channel::Bark {
+        64 * 1024 - 3
+    } else {
+        2045
+    };
     let mut text = String::new();
     for block in blocks {
         let Block::Line { segments, .. } = block else {
@@ -132,11 +138,11 @@ pub fn receipt_text(blocks: &[Block]) -> String {
         };
         let mut end = 0;
         for segment in segments {
-            if segment.x as usize > end && end != 0 && text.len() < 2045 {
+            if segment.x as usize > end && end != 0 && text.len() < limit {
                 text.push(' ');
             }
             for ch in segment.text.chars() {
-                if text.len() + ch.len_utf8() > 2045 {
+                if text.len() + ch.len_utf8() > limit {
                     text.push('…');
                     return text;
                 }
@@ -144,7 +150,7 @@ pub fn receipt_text(blocks: &[Block]) -> String {
             }
             end = segment.x as usize + segment.advance as usize * segment.text.chars().count();
         }
-        if text.len() < 2045 && !text.is_empty() && !text.ends_with('\n') {
+        if text.len() < limit && !text.is_empty() && !text.ends_with('\n') {
             text.push('\n');
         }
     }
@@ -245,6 +251,36 @@ mod tests {
     }
 
     #[test]
+    fn bark_reads_payment_after_long_receipts_before_limiting_the_body() {
+        let text = format!(
+            "流水号:83\n商品 单价 数量 价格\n{}合计 200 300.00\n支付宝 300.00\n让价 -3.00",
+            "1.英语本 1.50 2/个 3.00\n".repeat(100)
+        );
+        let settings = Settings {
+            push: target(Channel::Bark, "https://api.day.app/key"),
+            ..Settings::default()
+        };
+        let shared = Shared::new(Receipts::default(), settings);
+        let (tx, mut rx) = mpsc::channel(1);
+        shared.push.0.set(tx).expect("mock queue");
+        let mut capture = Capture::new(
+            "127.0.0.1:9100".parse().expect("address"),
+            Paper::Mm58,
+            CodePage::Gbk,
+            &shared,
+        );
+        capture
+            .feed(&encoding_rs::GBK.encode(&text).0)
+            .expect("feed");
+        capture.finish(ReceiptState::Done);
+        let (target, body) = rx.try_recv().expect("push");
+        let (_, request) = target.request(&body).expect("payload");
+        assert_eq!(request["title"], "83号（支付宝：300元，让价3元）");
+        let body = request["body"].as_str().expect("body");
+        assert!(body.len() <= 2048 && body.contains("英语本 1.5 2 3.00") && !body.contains("合计"));
+    }
+
+    #[test]
     fn sends_only_complete_text_receipts_once_per_cut_or_eof() {
         let settings = Settings {
             push: target(Channel::Bark, "https://api.day.app/key"),
@@ -287,7 +323,8 @@ mod tests {
         capture.feed(&[0xd6, 0xd0].repeat(1500)).expect("long");
         capture.finish(ReceiptState::Done);
         let text = rx.try_recv().expect("long text").1;
-        assert!(text.ends_with('…') && text.len() <= 2048);
+        assert!(text.len() > 2048);
+        assert!(bark::layout(&text).len() <= 2048);
         lock(&shared.settings).push = Push::default();
         let mut capture = start();
         capture.feed(b"disabled\n").expect("disabled");

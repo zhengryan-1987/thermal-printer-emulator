@@ -277,13 +277,22 @@ the receipt's bytes or text.
 - Before trusting a change here, run the integration binary several times in parallel: it
   was 60/60 green when written.
 
+## Narrow Chinese receipts
+
+On 58 mm paper, full-area GBK text lines can buffer up to 576 dots before
+wrapping. At the line break only rows wider than 384 dots have their x positions
+and advances reduced to two thirds. Images retain the physical paper width.
+Preview, extracted text and reprints share the same blocks.
+
 ## Receipt notifications
 
 Capture::end enqueues nonempty receipt text only on Done. A cut and a clean EOF each finish the open receipt once. The worker skips queued messages whose target changed. In-flight deliveries can finish after disabling.
 
 Bark formats Chinese sales receipts at delivery time. The title uses the receipt
-serial, payment method and amount paid. Mixed payments fall back to the serial.
-The body estimates proportional glyph widths to align amounts with the separator.
+serial, payment method, amount paid and any explicit nonzero discount. Mixed
+payments fall back to the serial. Bark can inspect up to 64 KiB of receipt text
+before reducing the body to a 2048-byte item summary with complete rows. Both
+Bark and Feishu Base use sale.rs to recognize numbered and wrapped items.
 Other destinations and the stored receipt keep the original text.
 
 ## Local orders and reprints

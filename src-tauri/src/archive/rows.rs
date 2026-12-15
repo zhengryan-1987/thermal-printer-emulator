@@ -27,37 +27,6 @@ pub struct Rows {
     pub items: Vec<Value>,
 }
 
-fn money(s: &str) -> Option<f64> {
-    s.trim_start_matches(['￥', '¥'])
-        .trim_end_matches('元')
-        .replace(',', "")
-        .parse::<f64>()
-        .ok()
-        .filter(|v| v.is_finite())
-}
-
-fn item(line: &str) -> Option<Value> {
-    let line = line.replace("/ ", "/").replace(" /", "/");
-    let mut parts = line.split_whitespace().collect::<Vec<_>>();
-    let price = money(parts.pop()?)?;
-    let count = parts.pop()?;
-    let split = count
-        .find(|c: char| !c.is_ascii_digit() && c != '.' && c != '-')
-        .unwrap_or(count.len());
-    let quantity = money(&count[..split])?;
-    let unit = count[split..].trim_start_matches('/');
-    let each = money(parts.pop()?)?;
-    let name = parts.join(" ");
-    let name = name
-        .split_once(['.', '、'])
-        .filter(|(n, _)| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
-        .map_or(name.as_str(), |(_, s)| s.trim());
-    if name.is_empty() || name.starts_with("合计") {
-        return None;
-    }
-    Some(json!({"商品名称":name,"单价":each,"数量":quantity,"单位":unit,"金额":price}))
-}
-
 pub fn parse(time: u64, body: &str) -> Rows {
     let order = crate::push::bark::order(body);
     let key = order.number.unwrap_or_else(|| {
@@ -73,25 +42,10 @@ pub fn parse(time: u64, body: &str) -> Rows {
                 .collect::<String>()
         )
     });
-    let mut items = Vec::new();
-    let mut active = false;
-    for line in body.lines().map(str::trim) {
-        let compact: String = line.split_whitespace().collect();
-        if compact.contains("单价") && compact.contains("数量") {
-            active = true;
-        } else if compact.starts_with("合计")
-            || compact.starts_with("应付")
-            || compact.starts_with("实付")
-        {
-            active = false;
-        } else if active {
-            if let Some(mut fields) = item(line) {
-                fields["订单号"] = json!(key);
-                fields["明细编号"] = json!(format!("{}-{}", key, items.len() + 1));
-                items.push(fields);
-            }
-        }
-    }
+    let items:Vec<_>=crate::sale::items(body).into_iter().enumerate().map(|(index,item)|json!({
+        "订单号": key, "明细编号":format!("{}-{}",key,index+1),
+        "商品名称":item.name,"单价":item.each,"数量":item.quantity,"单位":item.unit,"金额":item.price
+    })).collect();
     let mut fields = json!({"订单号":key,"接收时间":time,"小票原文":body,"识别明细数":items.len()});
     if let Some(serial) = order.serial {
         fields["流水号"] = json!(serial);
@@ -99,7 +53,7 @@ pub fn parse(time: u64, body: &str) -> Rows {
     if let Some(method) = order.method {
         fields["支付方式"] = json!(method);
     }
-    if let Some(total) = order.paid.as_deref().and_then(money) {
+    if let Some(total) = order.paid.as_deref().and_then(crate::sale::money) {
         fields["实付金额"] = json!(total);
     }
     Rows {

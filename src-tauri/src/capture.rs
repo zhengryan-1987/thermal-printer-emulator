@@ -190,7 +190,7 @@ impl<'a> Capture<'a> {
             let mut receipts = lock(&self.shared.receipts);
             receipts.finish(id, state, cut);
             let text = if state == ReceiptState::Done && push.channel != crate::push::Channel::Off {
-                receipts.push_text(id)
+                receipts.push_text(id, push.channel)
             } else {
                 None
             };

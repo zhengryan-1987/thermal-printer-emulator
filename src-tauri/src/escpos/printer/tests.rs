@@ -533,3 +533,32 @@ fn gbk_wraps_after_24_hanzi_and_flushes_at_eof() {
     assert_eq!(printed[0][0].text, "中".repeat(24));
     assert_eq!(printed[1][0].text, "�");
 }
+
+#[test]
+fn fits_wide_gbk_rows_without_splitting_58mm_columns() {
+    let mut printer = Printer::with_code_page(Paper::Mm58, CodePage::Gbk);
+    let mut out = Vec::new();
+    let mut parser = Parser::default();
+    let source = format!("流水号:83\n{}\n\x1d!\x11          晨光文具永怡店\n\x1d!\x00商品                    单价    数量  价格(￥)\n1.英语本\x1b$\x20\x01 1.50  2/个         3.00\n", "-".repeat(48));
+    let (bytes, _, _) = encoding_rs::GBK.encode(&source);
+    parser.feed(&bytes, |cmd, _| printer.apply(cmd, &mut out));
+    printer.finish(&mut out);
+    assert_eq!(out.len(), 5);
+    let rows: Vec<_> = out
+        .iter()
+        .map(|o| {
+            let Output::Block(Block::Line { segments, .. }) = o else {
+                panic!("expected line")
+            };
+            for s in segments {
+                assert!(usize::from(s.x) + usize::from(s.advance) * s.text.chars().count() <= 384);
+            }
+            segments
+        })
+        .collect();
+    assert_eq!(rows[0][0].advance, 24);
+    assert_eq!(rows[1][0].advance, 8);
+    assert_eq!(rows[2].last().expect("store").text, "晨光文具永怡店");
+    let total = rows[4].last().expect("total");
+    assert_eq!(total.x + total.advance * total.text.len() as u16, 384);
+}

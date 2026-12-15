@@ -257,11 +257,11 @@ impl Receipts {
             .map(|r| crate::archive::text(&r.blocks))
     }
 
-    pub(crate) fn push_text(&self, id: u64) -> Option<String> {
+    pub(crate) fn push_text(&self, id: u64, channel: crate::push::Channel) -> Option<String> {
         self.receipts
             .iter()
             .find(|receipt| receipt.summary.id == id)
-            .map(|receipt| crate::push::receipt_text(&receipt.blocks))
+            .map(|receipt| crate::push::receipt_text(&receipt.blocks, channel))
     }
 
     pub fn view(&self, id: u64) -> Option<ReceiptView> {

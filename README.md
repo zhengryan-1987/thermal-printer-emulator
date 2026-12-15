@@ -222,6 +222,10 @@ destination, paste its full HTTPS URL and click **Apply**. Use **Send test** to 
 delivery without sending a receipt. Select **Off** and apply to remove the URL.
 
 - Bark: `https://api.day.app/DEVICE_KEY` (omit sample title and body).
+  Chinese sales notifications show the serial number, payment method, amount
+  paid and any explicit nonzero discount. The body lists recognized products,
+  unit prices, quantities and totals. Bark inspects up to 64 KiB of text and
+  limits the summary to 2048 bytes. Unrecognized sales may lack item details.
 - WeCom: `https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=BOT_KEY`.
 - Feishu: `https://open.feishu.cn/open-apis/bot/v2/hook/BOT_KEY`. Bots requiring a
   signed request are not supported.
@@ -229,7 +233,7 @@ delivery without sending a receipt. Select **Off** and apply to remove the URL.
 Disabled by default. When enabled, completed text receipts, including test prints, go
 to the selected service. This may expose customer information to group members. The
 link is stored in plain text in local settings. Images and incomplete jobs are skipped.
-Messages longer than 2045 UTF-8 bytes are shortened. Delivery is best effort, with no
+WeCom and Feishu messages longer than 2045 UTF-8 bytes are shortened. Delivery is best effort, with no
 retries or offline storage. Failed sends are logged without the URL or receipt.
 
 **What are the limits?** Up to 16 MB per receipt and 16 connections at once. A connection
@@ -284,7 +288,9 @@ The code page in use lacks them. The POS selects one with `ESC t`; until it does
 default code page in **Settings** applies.
 
 For Chinese receipts, choose **Settings → Default code page → GBK** and reconnect the
-POS. Set the POS to GBK (CP936). The interface language is independent. **Settings →
+POS. Set the POS to GBK (CP936). On 58 mm rolls, the preview and reprint
+fit wide GBK text rows of up to 48 standard columns within the 384 printable
+dots. Lines already fitting the roll retain their original size. The interface language is independent. **Settings →
 Language → 简体中文** changes the window and tray immediately. The Chinese test receipt
 selects GBK itself. The emulator reserves `ESC t 250` for GBK replay. This extension is
 not a standard Epson table number.

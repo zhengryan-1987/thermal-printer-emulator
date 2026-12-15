@@ -9,6 +9,7 @@ mod network;
 mod printer;
 mod push;
 pub mod receipts;
+mod sale;
 pub mod settings;
 mod shell;
 mod test_receipt;

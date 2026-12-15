@@ -118,6 +118,40 @@ struct Line {
     alignment: Alignment,
     left: u16,
     width: u16,
+    fit_wide_text: bool,
+}
+
+impl Line {
+    // Some Chinese POS systems send 48-column rows even on a 32-column roll.
+    // Keep the logical row together until LF so text extraction sees the same columns.
+    fn text_limit(&self) -> u16 {
+        if self.fit_wide_text && self.images.is_empty() {
+            Paper::Mm80.dots()
+        } else {
+            self.width
+        }
+    }
+
+    fn fit_text(&mut self) {
+        if self.text_limit() == self.width {
+            return;
+        }
+        let end = self
+            .segments
+            .iter()
+            .map(|s| s.x + s.advance * s.text.chars().count() as u16)
+            .max()
+            .unwrap_or_default();
+        if end <= self.width {
+            return;
+        }
+        // Both printer fonts and full-width GBK cells divide exactly in the 3:2 ratio.
+        for segment in &mut self.segments {
+            segment.x = segment.x * 2 / 3;
+            segment.advance = segment.advance * 2 / 3;
+        }
+        self.x = self.x * 2 / 3;
+    }
 }
 
 pub struct Printer {
@@ -242,13 +276,17 @@ impl Printer {
             Command::PrintAreaWidth(dots) => self.area_width = dots,
             Command::AbsolutePosition(dots) => {
                 let line = self.line_mut();
-                if dots < line.width {
+                if dots < line.text_limit() {
                     line.x = dots;
                 }
             }
             Command::RelativePosition(dots) => {
                 let line = self.line_mut();
-                if let Some(x) = line.x.checked_add_signed(dots).filter(|&x| x < line.width) {
+                if let Some(x) = line
+                    .x
+                    .checked_add_signed(dots)
+                    .filter(|&x| x < line.text_limit())
+                {
                     line.x = x;
                 }
             }
@@ -378,10 +416,14 @@ impl Printer {
         let left = self.left_margin;
         let width = self.area_width.min(paper - left);
         let alignment = self.alignment;
+        let fit_wide_text = self.paper == Paper::Mm58
+            && self.code_page == CodePage::Gbk
+            && width == self.paper.dots();
         self.line.get_or_insert_with(|| Line {
             segments: Vec::new(),
             images: Vec::new(),
             image_height: 0,
+            fit_wide_text,
             x: 0,
             ascent: 0,
             alignment,
@@ -405,7 +447,7 @@ impl Printer {
         // Wrap like the printer: a character that does not fit starts the next line, also
         // when only the position moved (`ESC $`, `HT`, an `ESC *` stripe). At the line's
         // start it is placed anyway: wrapping could not make it fit.
-        if line.x > 0 && line.x + glyph_width > line.width {
+        if line.x > 0 && line.x + glyph_width > line.text_limit() {
             self.end_line(None, out);
         }
         let line = self.line_mut();
@@ -450,7 +492,7 @@ impl Printer {
             .map(|&stop| stop.saturating_mul(column))
             .find(|&x| x > line.x)
         {
-            line.x = x.min(line.width);
+            line.x = x.min(line.text_limit());
         }
     }
 
@@ -545,6 +587,7 @@ impl Printer {
         let Some(mut line) = self.line.take() else {
             return;
         };
+        line.fit_text();
         let used = line.x;
         let offset = match line.alignment {
             Alignment::Left => 0,

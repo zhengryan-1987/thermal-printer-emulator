@@ -1,4 +1,4 @@
-//! Presentation for Bark's proportional text. Keep other channels and raw receipts intact.
+//! Compact sales summaries for Bark. Keep other channels and raw receipts intact.
 
 fn digits(s: &str) -> bool {
     !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit())
@@ -26,6 +26,7 @@ pub(crate) struct Order {
     pub number: Option<String>,
     pub method: Option<&'static str>,
     pub paid: Option<String>,
+    discount: Option<String>,
 }
 
 pub(crate) fn order(text: &str) -> Order {
@@ -34,6 +35,7 @@ pub(crate) fn order(text: &str) -> Order {
     let mut method = None;
     let mut paid = None;
     let mut tender = None;
+    let mut discount = None;
     let mut mixed = false;
     for line in text.lines() {
         let compact: String = line.split_whitespace().collect();
@@ -51,6 +53,35 @@ pub(crate) fn order(text: &str) -> Order {
             .filter(|s| digits(s))
         {
             serial = Some(number.to_owned());
+            continue;
+        }
+        if let Some(rest) = [
+            "整单让价",
+            "订单让价",
+            "销售让价",
+            "本单让价",
+            "让价金额",
+            "让价合计",
+            "让价",
+            "优惠合计",
+            "优惠金额",
+            "整单优惠",
+            "总优惠",
+            "优惠",
+        ]
+        .iter()
+        .find_map(|label| compact.strip_prefix(label))
+        {
+            if let Some(sum) = amount(value(
+                rest.strip_prefix("(￥)")
+                    .or_else(|| rest.strip_prefix("（￥）"))
+                    .unwrap_or(rest),
+            )) {
+                let sum = sum.trim_start_matches('-');
+                if sum != "0" {
+                    discount = Some(sum.to_owned());
+                }
+            }
             continue;
         }
         if let Some(total) = compact
@@ -95,6 +126,7 @@ pub(crate) fn order(text: &str) -> Order {
     }
     Order {
         serial,
+        discount,
         number,
         method: if mixed { None } else { method },
         paid: paid.or(if mixed { None } else { tender }),
@@ -104,95 +136,47 @@ pub(crate) fn order(text: &str) -> Order {
 pub(super) fn title(text: &str) -> String {
     let order = order(text);
     let prefix = order.serial.map_or_else(String::new, |n| format!("{n}号"));
+    let discount = order
+        .discount
+        .map_or_else(String::new, |d| format!("，让价{d}元"));
     match (order.method, order.paid) {
-        (Some(name), Some(sum)) => format!("{prefix}（{name}：{sum}元）"),
+        (Some(name), Some(sum)) => format!("{prefix}（{name}：{sum}元{discount}）"),
         _ if !prefix.is_empty() => prefix,
         _ => "Thermal Printer Emulator".to_owned(),
     }
 }
 
-// Hundredths of an em, approximated from the iOS receipt view.
-fn width(s: &str) -> usize {
-    s.chars()
-        .map(|c| match c {
-            ' ' | '.' | ',' | ':' => 28,
-            '/' => 33,
-            '-' => 47,
-            '0'..='9' => 58,
-            '\u{2009}' => 20,
-            _ if c.is_ascii() => 55,
-            _ => 100,
-        })
-        .sum()
-}
-
-fn right(row: &mut String, field: &str, edge: usize) {
-    let gap = edge.saturating_sub(width(row) + width(field));
-    if gap < 28 {
-        row.push(' ');
-    } else {
-        row.push_str(&"　".repeat(gap / 100));
-        row.push_str(&"\u{2009}".repeat((gap % 100 + 10) / 20));
-    }
-    row.push_str(field);
-}
-
-fn columns(name: &str, unit: &str, count: &str, total: &str, edge: usize) -> String {
-    let mut row = name.to_owned();
-    right(&mut row, unit, edge * 55 / 100);
-    right(&mut row, count, edge * 75 / 100);
-    right(&mut row, total, edge);
-    row
-}
+const RULE: &str = "------------------------";
 
 pub(super) fn layout(text: &str) -> String {
-    let edge = text
-        .lines()
-        .map(str::trim)
-        .filter(|s| s.len() >= 24 && s.bytes().all(|b| b == b'-'))
-        .map(width)
-        .max()
-        .unwrap_or(2200)
-        .min(2240);
-    let mut items = false;
-    text.lines()
-        .map(|line| {
-            let fields: Vec<_> = line.split_whitespace().collect();
-            if fields.starts_with(&["商品", "单价", "数量"]) && line.contains("价格") {
-                items = true;
-                return columns("商品", "单价", "数量", &fields[3..].join(""), edge);
-            }
-            let [labels @ .., total] = fields.as_slice() else {
-                return line.to_owned();
-            };
-            if labels.is_empty() || amount(total).is_none() {
-                return line.to_owned();
-            }
-            if let (true, [name @ .., unit, count]) = (items, labels) {
-                if !name.is_empty() && amount(unit).is_some() {
-                    return columns(&name.join(" "), unit, count, total, edge);
-                }
-            }
-            let mut row = if let ["合计", count] = labels {
-                items = false;
-                let mut row = "合计".to_owned();
-                right(&mut row, count, edge * 75 / 100);
-                row
-            } else if total.contains('.')
-                || matches!(
-                    labels[0],
-                    "现金" | "微信" | "支付宝" | "合计" | "实付金额" | "付款合计"
-                )
-            {
-                labels.join(" ")
-            } else {
-                return line.to_owned();
-            };
-            right(&mut row, total, edge);
-            row
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
+    let items = crate::sale::items(text);
+    if items.is_empty() {
+        // Do not forward an unparsed receipt, addresses or payment references.
+        if text.contains("流水号") || text.contains("实付金额") || text.contains("单价") {
+            return "未识别到商品明细".to_owned();
+        }
+        return text
+            .lines()
+            .next()
+            .unwrap_or_default()
+            .chars()
+            .take(100)
+            .collect();
+    }
+    let mut body = format!("{RULE}\n商品 单价 数量 价格（￥）\n");
+    for item in items {
+        let row = format!(
+            "{} {} {} {:.2}\n",
+            item.name, item.each, item.quantity, item.price
+        );
+        if body.len() + row.len() + RULE.len() + 4 > 2048 {
+            body.push_str("…\n");
+            break;
+        }
+        body.push_str(&row);
+    }
+    body.push_str(RULE);
+    body
 }
 
 #[cfg(test)]
@@ -212,11 +196,27 @@ mod tests {
     }
 
     #[test]
-    fn aligns_prices_and_totals_without_changing_the_order_number() {
-        let result = layout("订单号:12345678\n商品 单价 数量 价格 (￥)\n1.商品4 10.00 7/个 70.00\n合计 7 70.00\n实付金额 70.00\n现金 70.00");
-        assert_eq!(result.lines().next(), Some("订单号:12345678"));
-        for line in result.lines().skip(1) {
-            assert!(width(line).abs_diff(2200) <= 30, "{line}");
-        }
+    fn combines_hard_wrapped_item_columns() {
+        let input = "商品                  单价\n  数量  价格(￥)\n1.7-9凤凰双汇英语     1.50\n  2/个      3.00\n本\n合计";
+        assert_eq!(
+            layout(input),
+            format!("{RULE}\n商品 单价 数量 价格（￥）\n7-9凤凰双汇英语本 1.5 2 3.00\n{RULE}")
+        );
+    }
+
+    #[test]
+    fn summarizes_only_goods_and_discount() {
+        let receipt="晨光文具永怡店\n流水号:83\n订单号:1012612\n商品 单价 数量 价格(￥)\n------办公文体(3.00)------\n1.7-9凤凰双汇英语 1.50 2/个 3.00\n本\n---书本(15.00)---\n2.新版教育书 15.00 1/ 个 15.00\n合计 3 18.00\n让价（￥） -3.00\n实付金额 18.00\n支付宝 18.00\n操作员:永怡文具店\n电话:12345";
+        assert_eq!(title(receipt), "83号（支付宝：18元，让价3元）");
+        assert_eq!(layout(receipt),format!("{RULE}\n商品 单价 数量 价格（￥）\n7-9凤凰双汇英语本 1.5 2 3.00\n新版教育书 15 1 15.00\n{RULE}"));
+        assert_eq!(
+            title("流水号:1\n现金 3.00\n整单让价:0.00"),
+            "1号（现金：3元）"
+        );
+        assert_eq!(
+            title("流水号:2\n微信 3.00\n让价:0.50"),
+            "2号（微信：3元，让价0.5元）"
+        );
+        assert!(!layout("流水号:1\n订单号:12345").contains("12345"));
     }
 }
