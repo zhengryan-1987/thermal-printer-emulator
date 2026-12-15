@@ -1,6 +1,6 @@
 [package]
 name = "thermal-printer-emulator"
-version = "0.1.4"
+version = "0.1.7"
 description = "Thermal printer emulator and virtual thermal printer for ESC/POS"
 authors = ["Willian Barbosa Lima do Nascimento"]
 license = "MIT"
@@ -16,10 +16,11 @@ name = "thermal_printer_emulator_lib"
 tauri-build = { version = "2", features = [] }
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Graphics_Printing", "Win32_Graphics_Gdi"] }
+windows-sys = { version = "0.61", features = ["Win32_Graphics_Printing", "Win32_Graphics_Gdi", "Win32_Devices_DeviceAndDriverInstallation", "Win32_Devices_Properties", "Win32_Security_Cryptography"] }
 
 [dependencies]
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
+sha2 = "0.11"
 tauri = { version = "2", features = ["tray-icon", "image-png"] }
 tauri-plugin-autostart = "2"
 tauri-plugin-log = "2"
@@ -32,11 +33,11 @@ serde_json = "1"
 base64 = "0.23"
 qrcode = { version = "0.14", default-features = false }
 encoding_rs = "0.8"
-reqwest = { version = "0.13", default-features = false, features = ["json", "rustls-no-provider"] }
+reqwest = { version = "0.13", default-features = false, features = ["json", "query", "rustls-no-provider"] }
 rustls = { version = "0.23", default-features = false, features = ["ring"] }
 sys-locale = "0.3"
 # Same major as Tauri's runtime: tasks run on `tauri::async_runtime`.
-tokio = { version = "1", features = ["net", "io-util", "time", "sync", "rt"] }
+tokio = { version = "1", features = ["net", "io-util", "time", "sync", "rt", "macros"] }
 
 [dev-dependencies]
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

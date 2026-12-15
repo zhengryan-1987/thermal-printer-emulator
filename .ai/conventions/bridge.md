@@ -113,4 +113,8 @@ test_push (allow-test-push) sends a fixed localized test message to the saved de
 
 ## Local orders and reprints
 
-list_printers returns installed names. print_order accepts id and a base64 monochrome bitmap matching the completed receipt dimensions. open_orders takes no arguments. archive_error signals a failed write.
+list_printers returns available printer choices. print_order accepts id and a base64 monochrome bitmap matching the completed receipt dimensions. bitable_status returns secret-free sync status. configure_bitable accepts action, appId, secret and base.
+
+## Direct USB printing
+
+list_printers returns objects with id, label and usb. test_local_printer takes the selected id, checks it against saved settings and sends a fixed strip only.

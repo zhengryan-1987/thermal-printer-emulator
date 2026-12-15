@@ -75,4 +75,8 @@ The push field holds a channel (off by default, bark, wecom or feishu) and URL a
 
 ## Local orders and reprints
 
-The printer string defaults to empty. Windows lists installed printers when settings open. The selected queue must support RAW ESC/POS raster data. Open order CSV folder reveals the fixed local Orders directory.
+The printer string defaults to empty. Windows lists installed printers when settings open. The selected queue must support RAW ESC/POS raster data. Feishu Base settings test read access and initialize tables before enabling sync.
+
+## Direct USB printing
+
+Select a Windows queue by name or a USBPRINT interface by its prefixed device path. Refresh rescans both groups. The test strip is sent directly to the saved printer and never enters the listener.

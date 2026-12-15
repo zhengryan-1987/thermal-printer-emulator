@@ -254,4 +254,8 @@ Opt-in receipt forwarding uses the existing updater dependencies reqwest and rus
 
 ## Local orders and reprints
 
-Daily UTF-8 CSV archives use chrono for local dates. Windows reprints use windows-sys to enumerate installed printers and submit monochrome ESC/POS jobs to the spooler.
+Feishu Base sync uses reqwest, SHA-256 fallback keys and Windows DPAPI. Windows reprints use windows-sys to enumerate installed printers and submit monochrome ESC/POS jobs to the spooler.
+
+## Direct USB printing
+
+Windows direct USB support uses windows-sys Configuration Manager APIs and synchronous writes on the blocking pool. No driver installation is required for devices already using USBPRINT.

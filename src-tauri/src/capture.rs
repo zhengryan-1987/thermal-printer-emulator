@@ -194,7 +194,9 @@ impl<'a> Capture<'a> {
             } else {
                 None
             };
-            let archive_text = if state == ReceiptState::Done && self.shared.archive.is_some() {
+            let archive_text = if state == ReceiptState::Done
+                && self.shared.archive.as_ref().is_some_and(|a| a.enabled())
+            {
                 receipts.archive_text(id)
             } else {
                 None

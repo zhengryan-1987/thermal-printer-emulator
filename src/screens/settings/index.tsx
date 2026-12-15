@@ -1,4 +1,5 @@
-import { listPrinters, openOrders } from '@/shared/api/emulator';
+import { PrinterSettings } from './printer-settings';
+import { BitableSettings } from './bitable-settings';
 import { HAS_SPOOLER } from '@/shared/utils/print-order';
 import { PushSettings } from './push-settings';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
@@ -83,22 +84,6 @@ export function SettingsPanel({
   }, [open, onClose]);
   const [port, setPort] = useState(String(settings.port));
   const [error, setError] = useState<TranslationScope | null>(null);
-  const [printers, setPrinters] = useState<string[]>([]);
-  const printerId = useId();
-  useEffect(() => {
-    if (!open || !HAS_SPOOLER) return;
-    let active = true;
-    listPrinters()
-      .then((names) => {
-        if (active) setPrinters(names);
-      })
-      .catch(() => {
-        if (active) setError('receipts.errors.printer');
-      });
-    return () => {
-      active = false;
-    };
-  }, [open]);
   const portId = useId();
   const codePageId = useId();
   const languageId = useId();
@@ -285,42 +270,10 @@ export function SettingsPanel({
           </label>
         </fieldset>
 
-        {HAS_SPOOLER && (
-          <Field label={t('settings.printer')} htmlFor={printerId}>
-            <select
-              id={printerId}
-              value={settings.printer}
-              className={FIELD}
-              onChange={(event) => save({ printer: event.target.value })}
-            >
-              <option value="">{t('settings.selectPrinter')}</option>
-              {settings.printer && !printers.includes(settings.printer) && (
-                <option disabled value={settings.printer}>
-                  {settings.printer}
-                </option>
-              )}
-              {printers.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
-            <Hint>{t('settings.printerHint')}</Hint>
-          </Field>
+        {open && HAS_SPOOLER && (
+          <PrinterSettings selected={settings.printer} update={update} />
         )}
-        <div className="flex flex-col gap-2">
-          <button
-            className={BUTTON}
-            type="button"
-            onClick={() =>
-              void openOrders().catch((reason) => setError(uiErrorKey(reason)))
-            }
-          >
-            {t('settings.orders')}
-          </button>
-          <Hint>{t('settings.ordersHint')}</Hint>
-        </div>
-
+        {open && HAS_SPOOLER && <BitableSettings />}
         {open && <PushSettings saved={settings.push} update={update} />}
 
         <footer className="mt-auto flex flex-col gap-1 border-t border-border pt-5 text-xs text-muted">

@@ -3,6 +3,31 @@
  * missing or extra key fails `tsc`. Native menu labels live in Rust (`locale.rs`).
  */
 const en = {
+  bitable: {
+    title: 'Feishu Base',
+    on: 'Enabled',
+    off: 'Off',
+    hint: 'Grant the app edit access. New receipt text including tests and parsed items will go to 订单表 and 商品明细表. Windows encrypts settings.',
+    appId: 'App ID',
+    secret: 'App Secret',
+    base: 'Base URL (/base/) or App Token',
+    keep: 'Leave blank to reuse saved secret',
+    test: 'Test connection',
+    init: 'Initialize and enable',
+    ok: 'Base is readable.',
+    count: 'Session synced / pending / skipped',
+    warn: 'Retries every minute. Exiting or disabling clears up to 100 queued orders.',
+    retry: 'Retry now',
+    disable: 'Disable and clear settings',
+    busy: 'Working…',
+    storage: 'Cannot load or save encrypted settings.',
+    invalid: 'Check credentials and Base URL.',
+    auth: 'Check app credentials.',
+    access: 'Check Base access, permissions and quota.',
+    network: 'Check the network connection.',
+    schema: 'Incompatible fields. Check the tables or use an empty Base.',
+    switch: 'Disable before changing app or Base.',
+  },
   nav: {
     settings: 'Settings',
   },
@@ -70,11 +95,16 @@ const en = {
     },
     printer: 'Local receipt printer',
     selectPrinter: 'Select a printer',
+    usb: 'Direct USB',
+    queues: 'Windows print queues',
+    refresh: 'Refresh devices',
+    scanning: 'Scanning…',
+    testStrip: 'Print test strip',
+    stripSent: 'Sent. Check the printed strip.',
+    disconnected: 'Disconnected',
+    noUsb: 'No direct USB printer detected',
     printerHint:
-      'Choose an installed ESC/POS printer matching the paper width.',
-    orders: 'Open order CSV folder',
-    ordersHint:
-      'Completed orders including test prints are saved daily. Clearing the list keeps the files.',
+      'Select a USB device or a Windows queue for an ESC/POS printer matching the receipt width.',
     sound: {
       label: 'Sound',
       printing: 'Printing sound and beep',
@@ -225,10 +255,8 @@ const en = {
     exported: 'Saved to Downloads',
     errors: {
       printer:
-        'Printing failed. Check the printer, paper width and connection.',
+        'Printing failed. Check the connection and whether another app is using the printer.',
       choosePrinter: 'Choose a receipt printer in Settings first.',
-      archive:
-        'Could not access order files. Check folder permissions and free space.',
 
       gone: 'This receipt is no longer in memory.',
       export: "Couldn't save the file.",

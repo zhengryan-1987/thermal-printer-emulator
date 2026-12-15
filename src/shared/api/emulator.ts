@@ -66,18 +66,20 @@ export function getReceiptCommands(id: number): Promise<IInspection | null> {
   return invoke<IInspection | null>('get_receipt_commands', { id });
 }
 
-export function listPrinters(): Promise<string[]> {
-  return invoke<string[]>('list_printers');
+export interface IPrinterChoice {
+  id: string;
+  label: string;
+  usb: boolean;
+}
+
+export function listPrinters(): Promise<IPrinterChoice[]> {
+  return invoke<IPrinterChoice[]>('list_printers');
+}
+
+export function testLocalPrinter(id: string): Promise<void> {
+  return invoke<void>('test_local_printer', { id });
 }
 
 export function printOrder(id: number, bitmap: string): Promise<void> {
   return invoke<void>('print_order', { id, bitmap });
-}
-
-export function openOrders(): Promise<void> {
-  return invoke<void>('open_orders');
-}
-
-export function onArchiveError(handler: () => void): Promise<UnlistenFn> {
-  return listen('archive_error', handler);
 }

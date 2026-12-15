@@ -337,8 +337,33 @@ pub fn get_listener_status(shared: State<'_, Arc<Shared>>) -> ListenerStatus {
     listener::lock(&shared.status).clone()
 }
 
+#[derive(Serialize)]
+pub struct PrinterChoice {
+    pub id: String,
+    pub label: String,
+    pub usb: bool,
+}
+
 #[tauri::command]
-pub async fn list_printers() -> Vec<String> {
+pub async fn test_local_printer(shared: State<'_, Arc<Shared>>, id: String) -> Result<(), UiError> {
+    let name = lock(&shared.settings).printer.clone();
+    if name.is_empty() || id != name {
+        return Err(UiError::new("receipts.errors.choosePrinter"));
+    }
+    #[cfg(windows)]
+    if tauri::async_runtime::spawn_blocking(move || {
+        crate::printer::submit(&name, crate::printer::Job::Test)
+    })
+    .await
+    .unwrap_or(false)
+    {
+        return Ok(());
+    }
+    Err(UiError::new("receipts.errors.printer"))
+}
+
+#[tauri::command]
+pub async fn list_printers() -> Vec<PrinterChoice> {
     #[cfg(windows)]
     {
         tauri::async_runtime::spawn_blocking(crate::printer::installed)
@@ -388,7 +413,8 @@ pub async fn print_order(
             base64::engine::general_purpose::STANDARD
                 .decode(bitmap)
                 .is_ok_and(|bits| {
-                    bits.len() == length && crate::printer::submit(&name, stride, &bits)
+                    bits.len() == length
+                        && crate::printer::submit(&name, crate::printer::Job::Order(stride, &bits))
                 })
         })
         .await
@@ -398,17 +424,30 @@ pub async fn print_order(
 }
 
 #[tauri::command]
-pub async fn open_orders(app: AppHandle) -> Result<(), UiError> {
-    let error = || UiError::new("receipts.errors.archive");
-    tauri::async_runtime::spawn_blocking(move || {
-        let path = crate::archive::folder(&app).map_err(|_| error())?;
-        std::fs::create_dir_all(&path).map_err(|_| error())?;
-        app.opener()
-            .open_path(path.to_string_lossy(), None::<&str>)
-            .map_err(|_| error())
-    })
-    .await
-    .map_err(|_| error())?
+pub fn bitable_status(shared: State<'_, Arc<Shared>>) -> Result<crate::archive::Status, UiError> {
+    shared
+        .archive
+        .as_ref()
+        .map(|a| a.status())
+        .ok_or_else(|| UiError::new("bitable.storage"))
+}
+
+#[tauri::command]
+pub async fn configure_bitable(
+    shared: State<'_, Arc<Shared>>,
+    action: String,
+    app_id: String,
+    secret: String,
+    base: String,
+) -> Result<crate::archive::Status, UiError> {
+    let archive = shared
+        .archive
+        .clone()
+        .ok_or_else(|| UiError::new("bitable.storage"))?;
+    archive
+        .configure(&action, app_id, secret, base)
+        .await
+        .map_err(UiError::new)
 }
 
 #[cfg(test)]

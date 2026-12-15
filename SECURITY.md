@@ -15,10 +15,10 @@ it data. By design:
 
 - It only decodes ESC/POS print jobs. Connections that open with anything else (HTTP,
   TLS, PJL, plain text) are closed.
-- Completed receipts are archived automatically in plain text in the local Orders
-  folder. Limit access to that folder, review retention and protect backups.
-  Clearing previews leaves the files intact. Logs omit receipt contents.
-- Windows reprints send raster data to the selected installed printer on request.
+- Optional Windows Feishu Base sync uploads complete receipt text and parsed
+  items to open.feishu.cn. Limit Base access and protect legacy CSV exports.
+  Clearing previews does not delete uploaded records. Settings use Windows DPAPI.
+- Windows reprints send raster data to the selected queue or currently enumerated USBPRINT interface on request. VID_6868&PID_0200 can also use a present USB interface verified to run usbprint.
   The original network commands are never replayed to that printer.
 - Memory and connections are bounded: at most 16 connections, 16 MB per receipt, 32 MB
   of receipts, and idle connections are closed.

@@ -1,6 +1,31 @@
 import type { TranslationKeys } from './en';
 
 const zhCN: TranslationKeys = {
+  bitable: {
+    title: '飞书多维表格',
+    on: '已启用',
+    off: '未启用',
+    hint: '启用后，新小票全文（含测试单）和识别出的商品将写入订单表、商品明细表。请给自建应用表格编辑权限。配置由 Windows 加密保存。',
+    appId: '应用 ID（App ID）',
+    secret: '应用密钥（App Secret）',
+    base: '多维表格链接（/base/）或 App Token',
+    keep: '留空沿用已保存的密钥',
+    test: '测试连接',
+    init: '初始化并启用',
+    ok: '连接成功，表格可读取。',
+    count: '本次运行已同步 / 待同步 / 跳过',
+    warn: '失败后每分钟重试。最多暂存 100 单，退出或停用将清空待同步订单。',
+    retry: '立即重试',
+    disable: '停用并清除配置',
+    busy: '处理中…',
+    storage: '无法读取或保存本机加密配置。',
+    invalid: '请检查应用凭据和多维表格链接。',
+    auth: '飞书认证失败，请检查应用凭据。',
+    access: '请检查表格授权、应用权限和额度。',
+    network: '无法连接飞书，请检查网络。',
+    schema: '同名表字段不匹配，请检查字段或使用空白多维表格。',
+    switch: '请先停用，再切换应用或表格。',
+  },
   nav: {
     settings: '设置',
   },
@@ -68,9 +93,16 @@ const zhCN: TranslationKeys = {
     },
     printer: '本地小票机',
     selectPrinter: '请选择打印机',
-    printerHint: '请选择已安装的 ESC/POS 小票机，纸宽应与订单一致。',
-    orders: '打开订单 CSV 文件夹',
-    ordersHint: '已完成的订单按天保存，含测试小票。清空列表不会删除 CSV。',
+    usb: 'USB 直连',
+    queues: 'Windows 打印队列',
+    refresh: '刷新设备',
+    scanning: '正在扫描…',
+    testStrip: '打印测试条',
+    stripSent: '已发送，请检查是否出纸。',
+    disconnected: '未连接',
+    noUsb: '未发现 USB 直连打印机',
+    printerHint:
+      '可选择 USB 直连或 Windows 队列。请确认是 ESC/POS 小票机，纸宽与订单一致。',
     sound: {
       label: '声音',
       printing: '打印声和蜂鸣声',
@@ -216,9 +248,8 @@ const zhCN: TranslationKeys = {
     export: '保存原始数据（.bin）',
     exported: '已保存到下载文件夹',
     errors: {
-      printer: '打印失败，请检查打印机、纸宽和连接。',
+      printer: '打印失败，请确认设备已连接，暂停其他软件占用后再试。',
       choosePrinter: '请先在设置中选择本地小票机。',
-      archive: '订单文件读写失败，请检查文件夹权限和磁盘空间。',
 
       gone: '该小票已从内存中移除。',
       export: '无法保存文件。',

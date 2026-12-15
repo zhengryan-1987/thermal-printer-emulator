@@ -1,16 +1,264 @@
-//! A single writer owns the daily CSV files, independently of the in-memory list.
-use chrono::{DateTime, Local};
-use std::fs::{self, OpenOptions};
-use std::io::{self, Write};
-use std::path::{Path, PathBuf};
-use std::sync::mpsc::{self, SyncSender};
-use tauri::{AppHandle, Emitter, Manager};
+//! Opt-in Feishu Bitable sync. Receipt bodies never enter the settings file or disk queue.
+mod api;
+mod rows;
+mod secure;
 
-use crate::escpos::model::Block;
-use crate::receipts::ReceiptSummary;
+use crate::{escpos::model::Block, listener::lock, receipts::ReceiptSummary};
+use serde::{Deserialize, Serialize};
+use std::collections::VecDeque;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+use tokio::sync::Notify;
 
-pub fn folder(app: &AppHandle) -> tauri::Result<PathBuf> {
-    Ok(app.path().app_local_data_dir()?.join("Orders"))
+const STORAGE: &str = "bitable.storage";
+const INVALID: &str = "bitable.invalid";
+type Result<T> = std::result::Result<T, &'static str>;
+
+#[derive(Clone, Serialize, Deserialize)]
+struct Config {
+    app_id: String,
+    secret: String,
+    base: String,
+    orders: String,
+    items: String,
+}
+
+fn identifier(s: &str) -> bool {
+    !s.is_empty()
+        && s.len() <= 160
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+}
+
+fn base_token(s: &str) -> Result<String> {
+    if identifier(s) {
+        return Ok(s.to_owned());
+    }
+    let url = reqwest::Url::parse(s).map_err(|_| INVALID)?;
+    let host = url.host_str().ok_or(INVALID)?;
+    if url.scheme() != "https" || !(host == "feishu.cn" || host.ends_with(".feishu.cn")) {
+        return Err(INVALID);
+    }
+    let mut parts = url.path_segments().ok_or(INVALID)?;
+    if parts.next() != Some("base") {
+        return Err(INVALID);
+    }
+    parts
+        .next()
+        .filter(|v| identifier(v))
+        .map(str::to_owned)
+        .ok_or(INVALID)
+}
+
+impl Config {
+    fn validate(&self) -> Result<()> {
+        if !identifier(&self.app_id)
+            || !self.app_id.starts_with("cli_")
+            || self.secret.is_empty()
+            || self.secret.len() > 512
+            || !identifier(&self.base)
+            || ![&self.orders, &self.items]
+                .iter()
+                .all(|s| s.is_empty() || identifier(s))
+        {
+            return Err(INVALID);
+        }
+        Ok(())
+    }
+}
+
+#[derive(Serialize)]
+pub struct Status {
+    app_id: String,
+    base: String,
+    enabled: bool,
+    pending: usize,
+    synced: usize,
+    failed: Option<&'static str>,
+    skipped: usize,
+}
+struct Entry {
+    time: u64,
+    body: String,
+}
+#[derive(Default)]
+struct State {
+    config: Option<Arc<Config>>,
+    queue: VecDeque<Arc<Entry>>,
+    synced: usize,
+    skipped: usize,
+    failed: Option<&'static str>,
+}
+pub struct Archive {
+    path: PathBuf,
+    state: Mutex<State>,
+    change: tokio::sync::Mutex<()>,
+    wake: Notify,
+}
+
+impl Archive {
+    pub fn new(path: PathBuf) -> Arc<Self> {
+        let mut state = State::default();
+        match secure::load(&path) {
+            Ok(config) => state.config = config.map(Arc::new),
+            Err(error) => state.failed = Some(error),
+        }
+        Arc::new(Self {
+            path,
+            state: Mutex::new(state),
+            change: Default::default(),
+            wake: Notify::new(),
+        })
+    }
+
+    pub fn enabled(&self) -> bool {
+        lock(&self.state).config.is_some()
+    }
+
+    pub fn status(&self) -> Status {
+        let s = lock(&self.state);
+        let cfg = s.config.as_ref();
+        Status {
+            app_id: cfg.map(|c| c.app_id.clone()).unwrap_or_default(),
+            base: cfg.map(|c| c.base.clone()).unwrap_or_default(),
+            enabled: cfg.is_some(),
+            pending: s.queue.len(),
+            synced: s.synced,
+            failed: s.failed,
+            skipped: s.skipped,
+        }
+    }
+
+    pub async fn configure(
+        &self,
+        action: &str,
+        app_id: String,
+        secret: String,
+        base: String,
+    ) -> Result<Status> {
+        let _change = self.change.lock().await;
+        if action == "disable" {
+            let path = self.path.clone();
+            tokio::task::spawn_blocking(move || match std::fs::remove_file(path) {
+                Ok(()) => Ok(()),
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+                Err(_) => Err(STORAGE),
+            })
+            .await
+            .map_err(|_| STORAGE)??;
+            *lock(&self.state) = State::default();
+        } else if action == "retry" {
+            self.wake.notify_one();
+        } else if matches!(action, "test" | "init") {
+            let old = lock(&self.state).config.clone();
+            let secret = if secret.is_empty() {
+                old.as_ref()
+                    .filter(|cfg| cfg.app_id == app_id)
+                    .ok_or(INVALID)?
+                    .secret
+                    .clone()
+            } else {
+                secret
+            };
+            let mut cfg = Config {
+                app_id,
+                secret,
+                base: base_token(base.trim())?,
+                orders: String::new(),
+                items: String::new(),
+            };
+            let session = api::Session::login(&cfg).await?;
+            let tables = session.tables().await?;
+            if action == "init" {
+                if old
+                    .as_ref()
+                    .is_some_and(|c| c.app_id != cfg.app_id || c.base != cfg.base)
+                {
+                    return Err("bitable.switch");
+                }
+                session.init(&mut cfg, &tables).await?;
+                let path = self.path.clone();
+                let cfg =
+                    tokio::task::spawn_blocking(move || secure::save(&path, &cfg).map(|_| cfg))
+                        .await
+                        .map_err(|_| STORAGE)??;
+                let mut state = lock(&self.state);
+                state.config = Some(Arc::new(cfg));
+                state.failed = None;
+                self.wake.notify_one();
+            }
+        } else {
+            return Err(INVALID);
+        }
+        Ok(self.status())
+    }
+
+    pub fn save(&self, receipt: &ReceiptSummary, body: String) {
+        if body.trim().is_empty() {
+            return;
+        }
+        let mut s = lock(&self.state);
+        if s.config.is_none() {
+            return;
+        }
+        if s.queue.len() >= 100 || body.chars().count() > 20000 {
+            s.skipped += 1;
+            return;
+        }
+        s.queue.push_back(Arc::new(Entry {
+            time: receipt.started_at,
+            body,
+        }));
+        self.wake.notify_one();
+    }
+
+    pub async fn run(self: Arc<Self>) {
+        let mut session = None;
+        let mut current: Option<Arc<Config>> = None;
+        loop {
+            self.wake.notified().await;
+            loop {
+                let (cfg, entry) = {
+                    let s = lock(&self.state);
+                    let (Some(cfg), Some(entry)) = (s.config.clone(), s.queue.front().cloned())
+                    else {
+                        break;
+                    };
+                    (cfg, entry)
+                };
+                if !current.as_ref().is_some_and(|v| Arc::ptr_eq(v, &cfg)) {
+                    session = None;
+                    current = Some(cfg.clone());
+                }
+                let rows = rows::parse(entry.time, &entry.body);
+                let outcome = async {
+                    if session.as_ref().is_none_or(api::Session::expired) {
+                        session = Some(api::Session::login(&cfg).await?);
+                    }
+                    session.as_ref().ok_or(INVALID)?.sync(&cfg, &rows).await
+                }
+                .await;
+                {
+                    let mut s = lock(&self.state);
+                    if !s.config.as_ref().is_some_and(|v| Arc::ptr_eq(v, &cfg)) {
+                        continue;
+                    }
+                    s.failed = outcome.err();
+                    if outcome.is_ok() {
+                        s.queue.pop_front();
+                        s.synced += 1;
+                    }
+                }
+                if outcome.is_err() {
+                    session = None;
+                    tokio::select! {_=tokio::time::sleep(Duration::from_secs(60))=>{},_=self.wake.notified()=>{}}
+                } else {
+                    tokio::time::sleep(Duration::from_millis(300)).await;
+                }
+            }
+        }
+    }
 }
 
 pub fn text(blocks: &[Block]) -> String {
@@ -31,145 +279,17 @@ pub fn text(blocks: &[Block]) -> String {
     body.trim_end().to_owned()
 }
 
-struct Entry {
-    time: u64,
-    id: u64,
-    body: String,
-}
-
-enum Message {
-    Order(Entry),
-    Flush(mpsc::Sender<()>),
-}
-
-pub struct Archive(SyncSender<Message>);
-
-impl Archive {
-    pub fn new(app: &AppHandle) -> tauri::Result<Self> {
-        let dir = folder(app)?;
-        let (tx, rx) = mpsc::sync_channel(4);
-        let handle = app.clone();
-        std::thread::Builder::new()
-            .name("orders-csv".into())
-            .spawn(move || {
-                while let Ok(message) = rx.recv() {
-                    match message {
-                        Message::Order(entry) => {
-                            if append(&dir, &entry).is_err() {
-                                log::error!("csv_write_failed id={}", entry.id);
-                                let _ = handle.emit("archive_error", ());
-                            }
-                        }
-                        Message::Flush(ack) => {
-                            let _ = ack.send(());
-                        }
-                    }
-                }
-            })?;
-        Ok(Self(tx))
-    }
-
-    pub fn save(&self, receipt: &ReceiptSummary, body: String) {
-        let entry = Entry {
-            time: receipt.started_at,
-            id: receipt.id,
-            body,
-        };
-        if self.0.send(Message::Order(entry)).is_err() {
-            log::error!("csv_worker_unavailable id={}", receipt.id);
-        }
-    }
-
-    pub fn flush(&self) {
-        let (tx, rx) = mpsc::channel();
-        if self.0.send(Message::Flush(tx)).is_ok() {
-            let _ = rx.recv();
-        }
-    }
-}
-
-fn cell(value: &str) -> String {
-    let guard = if value
-        .trim_start()
-        .starts_with(['=', '+', '-', '@', '＝', '＋', '－', '＠'])
-    {
-        "'"
-    } else {
-        ""
-    };
-    format!("\"{guard}{}\"", value.replace('"', "\"\""))
-}
-
-fn append(dir: &Path, entry: &Entry) -> io::Result<()> {
-    let time = DateTime::from_timestamp_millis(entry.time as i64)
-        .ok_or_else(|| io::Error::other("invalid receipt timestamp"))?
-        .with_timezone(&Local);
-    let day = time.format("%Y-%m-%d");
-    fs::create_dir_all(dir)?;
-    let open = |path: PathBuf| OpenOptions::new().create(true).append(true).open(path);
-    // Excel can lock the daily file. Keep new orders in a separate CSV in that case.
-    let mut file = open(dir.join(format!("orders-{day}.csv")))
-        .or_else(|_| open(dir.join(format!("orders-{day}-{}-{}.csv", entry.time, entry.id))))?;
-    let order = crate::push::bark::order(&entry.body);
-    let mut row = String::new();
-    if file.metadata()?.len() == 0 {
-        row.push_str("\u{feff}接收时间,流水号,订单号,支付方式,实付金额,小票正文\r\n");
-    }
-    // Keep long identifiers out of Excel's floating point conversion.
-    let number = order
-        .number
-        .map(|n| format!("订单号:{n}"))
-        .unwrap_or_default();
-    row.push_str(
-        &[
-            cell(&time.format("%Y-%m-%d %H:%M:%S").to_string()),
-            cell(order.serial.as_deref().unwrap_or_default()),
-            cell(&number),
-            cell(order.method.unwrap_or_default()),
-            order.paid.unwrap_or_default(),
-            cell(&entry.body),
-        ]
-        .join(","),
-    );
-    row.push_str("\r\n");
-    file.write_all(row.as_bytes())?;
-    file.sync_data()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
     #[test]
-    fn escapes_quotes_and_spreadsheet_formulas() {
-        assert_eq!(cell("a,\"b\"\nc"), "\"a,\"\"b\"\"\nc\"");
-        assert_eq!(cell("  =1+1"), "\"'  =1+1\"");
-    }
-
-    #[test]
-    fn daily_file_appends_full_orders_with_one_header() {
-        let dir = std::env::temp_dir().join(format!("order-test-{}", std::process::id()));
-        let entry = Entry {
-            time: 1700000000000,
-            id: 1,
-            body: format!(
-                "流水号:4\n订单号:1234567890123456789\n{}\n微信支付 70.00",
-                "茶".repeat(2100)
-            ),
-        };
-        append(&dir, &entry).expect("first");
-        append(&dir, &entry).expect("second");
-        let file = fs::read_dir(&dir)
-            .expect("directory")
-            .next()
-            .expect("file")
-            .expect("entry")
-            .path();
-        let content = fs::read_to_string(&file).expect("csv");
-        assert_eq!(content.matches("接收时间").count(), 1);
-        assert_eq!(content.matches("\"微信\",70,").count(), 2);
-        assert!(content.contains(&entry.body));
-        fs::remove_file(file).expect("cleanup");
-        fs::remove_dir(dir).expect("cleanup");
+    fn accepts_base_links_without_forwarding_arbitrary_urls() {
+        assert_eq!(
+            base_token("https://example.feishu.cn/base/ABC123?table=tbl123").as_deref(),
+            Ok("ABC123")
+        );
+        assert!(base_token("https://example.feishu.cn.evil.org/base/a").is_err());
+        assert!(base_token("https://example.feishu.cn/wiki/abc").is_err());
+        assert!(base_token("a/b").is_err());
     }
 }

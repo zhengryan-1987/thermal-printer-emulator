@@ -1,6 +1,6 @@
 {
   "name": "thermal-printer-emulator",
-  "version": "0.1.4",
+  "version": "0.1.7",
   "private": true,
   "description": "Thermal printer emulator and virtual thermal printer for the desktop: receives ESC/POS print jobs on TCP 9100 and renders the receipt.",
   "license": "MIT",

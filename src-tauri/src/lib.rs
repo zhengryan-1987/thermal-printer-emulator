@@ -74,7 +74,10 @@ pub fn run() {
                 settings_path,
             )));
             let mut shared = listener::Shared::new(receipts::Receipts::default(), settings);
-            shared.archive = Some(archive::Archive::new(handle)?);
+            let archive =
+                archive::Archive::new(handle.path().app_local_data_dir()?.join("feishu.dpapi"));
+            tauri::async_runtime::spawn(archive.clone().run());
+            shared.archive = Some(archive);
             app.manage(Arc::new(shared));
             app.manage(shell::TrayStatus::default());
             app.manage(updates::Available::default());
@@ -120,8 +123,10 @@ pub fn run() {
             commands::print_test_receipt,
             commands::clear_receipts,
             commands::list_printers,
+            commands::test_local_printer,
             commands::print_order,
-            commands::open_orders,
+            commands::bitable_status,
+            commands::configure_bitable,
             commands::export_receipt,
             commands::set_unseen,
             commands::quit_app,
@@ -135,11 +140,6 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(|_app, _event| {
-            if matches!(&_event, tauri::RunEvent::Exit) {
-                if let Some(archive) = &_app.state::<Arc<listener::Shared>>().archive {
-                    archive.flush();
-                }
-            }
             // Opening the app again from Finder/Launchpad does not start a second process on
             // macOS (so single-instance never fires): LaunchServices sends "reopen" instead.
             #[cfg(target_os = "macos")]

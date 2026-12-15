@@ -180,12 +180,40 @@ click **Print** on a completed receipt. The queue must support RAW raster printi
 (`GS v 0`). The app sends the preview at printer resolution without replaying cash
 drawer commands. A reprint does not create another order or notification.
 
-**Are orders saved?** Every completed order, including test receipts, is appended to
-a daily UTF-8 CSV in the local application data directory under `Orders`. Use
-**Settings → Open order CSV folder**. A locked daily file gets a separate timestamped
-CSV. The columns are local arrival time, serial, order number, payment method,
-amount paid and full receipt text. Structured fields depend on recognized Chinese
-labels. Image-only jobs have no text. These files remain after clearing the list.
+**USB printer missing from Windows queues?** In Settings, refresh devices and check
+**Direct USB**. Windows USBPRINT interfaces are listed even without a print queue.
+For VID_6868&PID_0200, the app also checks for a generic USB interface bound to
+usbprint and displays the instance ID. It prefers the printer interface and never
+retries on another interface once writing starts.
+Select a compatible ESC/POS printer and print a test strip before reprinting an order.
+Only one application may be able to use the device at a time. A virtual COM port,
+WinUSB or a vendor SDK may require separate support. Do not replace a working driver.
+To identify a device, run `src-tauri/scripts/find-usb-printer.cmd` while idle and
+follow its disconnect/reconnect prompts. The tool only displays local device details.
+
+**Are orders saved?** On Windows, optional Feishu Base sync replaces automatic CSV
+export. Previous CSV files stay on disk. No orders are uploaded through this feature
+until initialization succeeds. Chat notifications are configured separately.
+
+1. Create a Feishu internal app and grant it permission to read and create tables,
+   list fields, search records and add records. Publish the app version and give
+   the app edit access to a dedicated Base.
+2. In Settings → Feishu Base, enter the App ID, App Secret and direct
+   `https://...feishu.cn/base/...` link or Base token. Test connection checks
+   table listing only. It does not verify write permissions.
+3. Select **Initialize and enable** to create missing tables and validate existing
+   fields. Windows protects the saved configuration with current-user DPAPI.
+4. Send a test receipt and check both tables. 订单表 stores full text, arrival time,
+   payment data and the parsed item count. 商品明细表 stores recognized product
+   lines. Both use 订单号. Without an order number, identical text on the same
+   day shares a key. Unrecognized layouts can produce zero items.
+
+Only new completed text receipts (including tests) sync. Image-only jobs are
+ignored. Receipts over 20,000 characters or beyond the 100-entry memory queue
+are skipped. Failed uploads retry automatically. Pending entries disappear on
+exit or disable. Disabling removes the local configuration and leaves remote
+records intact. Check the pending count before quitting.
+
 The app keeps the latest 100 previews within 32 MB in memory. Only these previews
 can be reprinted. Save the raw bytes separately if needed.
 
@@ -213,8 +241,7 @@ and update** to install it. Updates are signed, and the app checks the signature
 installing. With a `.deb` or `.rpm`, the button opens the download page instead, since
 your package manager owns the app; the AppImage updates itself.
 
-**Is it safe to leave running?** Protect the local CSV files, which can contain customer
-information. Monitor disk usage and remove old files as needed. To limit incoming jobs,
+**Is it safe to leave running?** Limit access to Feishu records and legacy exports, which may contain customer information. To limit incoming jobs,
 pick "only this computer" in **Settings**. See [SECURITY.md](SECURITY.md).
 
 ## Troubleshooting

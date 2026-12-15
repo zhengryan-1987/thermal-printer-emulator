@@ -288,4 +288,4 @@ Other destinations and the stored receipt keep the original text.
 
 ## Local orders and reprints
 
-On Done, queue the complete text independently of push truncation. Each daily CSV has one header and one row per receipt. Clearing memory leaves files untouched. Windows reprints rasterize the selected preview with drawSlice at native resolution and never enter the listener.
+On Done, queue the complete text independently of push truncation. When enabled, Feishu sync searches by order number before adding missing orders and items. Windows reprints rasterize the selected preview with drawSlice at native resolution and never enter the listener.

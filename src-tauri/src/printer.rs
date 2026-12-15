@@ -1,8 +1,20 @@
 //! Windows RAW spooler for installed ESC/POS printers. Never replay incoming commands.
+mod usb;
+use crate::commands::PrinterChoice;
 use std::ptr::{null, null_mut};
 use windows_sys::Win32::Graphics::Printing::*;
 
-pub fn installed() -> Vec<String> {
+pub fn installed() -> Vec<PrinterChoice> {
+    let mut choices = usb::choices();
+    choices.extend(queues().into_iter().map(|name| PrinterChoice {
+        id: name.clone(),
+        label: name,
+        usb: false,
+    }));
+    choices
+}
+
+fn queues() -> Vec<String> {
     let flags = PRINTER_ENUM_LOCAL | PRINTER_ENUM_CONNECTIONS;
     let (mut size, mut count) = (0, 0);
     // SAFETY: level 4 writes records and their UTF-16 names into the same aligned buffer.
@@ -47,8 +59,27 @@ fn wide(value: &str) -> Vec<u16> {
     value.encode_utf16().chain([0]).collect()
 }
 
-pub fn submit(name: &str, stride: usize, bits: &[u8]) -> bool {
-    if !installed().iter().any(|installed| installed == name) {
+pub enum Job<'a> {
+    Test,
+    Order(usize, &'a [u8]),
+}
+
+impl Job<'_> {
+    fn write(self, mut write: impl FnMut(&[u8]) -> bool) -> bool {
+        match self {
+            Self::Test => write(b"\x1b@ESC/POS - Printer test\n0123456789\n\n\n\n"),
+            Self::Order(stride, bits) => raster(stride, bits, write),
+        }
+    }
+}
+
+pub fn submit(name: &str, job: Job<'_>) -> bool {
+    static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _guard = crate::listener::lock(&LOCK);
+    if let Some(path) = name.strip_prefix(usb::PREFIX) {
+        return usb::submit(path, job);
+    }
+    if !queues().iter().any(|installed| installed == name) {
         return false;
     }
     let name = wide(name);
@@ -68,7 +99,7 @@ pub fn submit(name: &str, stride: usize, bits: &[u8]) -> bool {
         let started = StartDocPrinterW(handle, 1, &doc) != 0;
         let ok = started
             && StartPagePrinter(handle) != 0
-            && raster(stride, bits, |mut data| {
+            && job.write(|mut data| {
                 while !data.is_empty() {
                     let mut written = 0;
                     if WritePrinter(

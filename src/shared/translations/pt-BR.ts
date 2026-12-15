@@ -1,6 +1,31 @@
 import type { TranslationKeys } from './en';
 
 const ptBR: TranslationKeys = {
+  bitable: {
+    title: 'Feishu Base',
+    on: 'Ativo',
+    off: 'Inativo',
+    hint: 'Dê acesso de edição ao aplicativo. Novos recibos completos, incluindo testes, e itens serão enviados a 订单表 e 商品明细表. O Windows criptografa os ajustes.',
+    appId: 'App ID',
+    secret: 'App Secret',
+    base: 'URL da Base (/base/) ou App Token',
+    keep: 'Em branco para usar o segredo salvo',
+    test: 'Testar conexão',
+    init: 'Inicializar e ativar',
+    ok: 'Base acessível para leitura.',
+    count: 'Sessão enviados / pendentes / ignorados',
+    warn: 'Nova tentativa a cada minuto. Sair ou desativar apaga até 100 pedidos na fila.',
+    retry: 'Tentar agora',
+    disable: 'Desativar e apagar ajustes',
+    busy: 'Processando…',
+    storage: 'Erro de configuração criptografada.',
+    invalid: 'Confira as credenciais e a URL.',
+    auth: 'Confira as credenciais.',
+    access: 'Confira acesso, permissões e cota.',
+    network: 'Confira a rede.',
+    schema: 'Campos incompatíveis. Confira as tabelas ou use uma Base vazia.',
+    switch: 'Desative antes de mudar o aplicativo ou a Base.',
+  },
   nav: {
     settings: 'Configurações',
   },
@@ -68,11 +93,16 @@ const ptBR: TranslationKeys = {
     },
     printer: 'Impressora local',
     selectPrinter: 'Escolha a impressora',
+    usb: 'USB direto',
+    queues: 'Filas do Windows',
+    refresh: 'Atualizar dispositivos',
+    scanning: 'Buscando…',
+    testStrip: 'Imprimir teste',
+    stripSent: 'Enviado. Confira a impressão.',
+    disconnected: 'Desconectada',
+    noUsb: 'Nenhuma impressora USB direta detectada',
     printerHint:
-      'Escolha uma impressora ESC/POS instalada com a mesma largura do papel.',
-    orders: 'Abrir pasta de pedidos CSV',
-    ordersHint:
-      'Pedidos concluídos e testes são salvos por dia. Limpar a lista mantém os arquivos.',
+      'Escolha um dispositivo USB ou uma fila do Windows de uma impressora ESC/POS da mesma largura.',
     sound: {
       label: 'Som',
       printing: 'Som de impressão e bipe',
@@ -222,10 +252,8 @@ const ptBR: TranslationKeys = {
     exported: 'Salvo em Downloads',
     errors: {
       printer:
-        'Falha ao imprimir. Verifique a impressora, a largura e a conexão.',
+        'Falha ao imprimir. Confira a conexão e se outro aplicativo usa a impressora.',
       choosePrinter: 'Escolha uma impressora nas configurações.',
-      archive:
-        'Falha ao acessar pedidos. Verifique as permissões e o espaço livre.',
 
       gone: 'Este cupom não está mais na memória.',
       export: 'Não foi possível salvar o arquivo.',

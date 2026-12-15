@@ -99,4 +99,8 @@ push.rs validates HTTPS endpoints and provider response codes. A single worker h
 
 ## Local orders and reprints
 
-archive.rs serializes daily CSV writes on a dedicated thread with a bounded queue flushed at exit. printer.rs checks installed Windows queue names and wraps raster data in fixed printer commands.
+archive.rs queues up to 100 receipts in memory for optional Feishu Base sync. Exit drops pending entries. printer.rs checks installed Windows queue names and wraps raster data in fixed printer commands.
+
+## Direct USB printing
+
+printer/usb.rs enumerates present USBPRINT paths with Configuration Manager. Before writing, match the saved id to a fresh enumeration and open only the OS-returned path. Serialize output across test strips and reprints. For VID_6868&PID_0200, allow an alternate USB interface only with the usbprint service and matching instance ID.

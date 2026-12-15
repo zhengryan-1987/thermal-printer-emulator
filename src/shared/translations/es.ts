@@ -1,6 +1,31 @@
 import type { TranslationKeys } from './en';
 
 const es: TranslationKeys = {
+  bitable: {
+    title: 'Feishu Base',
+    on: 'Activo',
+    off: 'Inactivo',
+    hint: 'Da acceso de edición a la aplicación. Los nuevos recibos completos, incluidas pruebas, y artículos se enviarán a 订单表 y 商品明细表. Windows cifra los ajustes.',
+    appId: 'App ID',
+    secret: 'App Secret',
+    base: 'URL de Base (/base/) o App Token',
+    keep: 'Vacío para usar el secreto guardado',
+    test: 'Probar conexión',
+    init: 'Inicializar y activar',
+    ok: 'Base accesible para lectura.',
+    count: 'Sesión enviados / pendientes / omitidos',
+    warn: 'Reintento cada minuto. Salir o desactivar borra hasta 100 pedidos en cola.',
+    retry: 'Reintentar',
+    disable: 'Desactivar y borrar ajustes',
+    busy: 'Procesando…',
+    storage: 'Error de configuración cifrada.',
+    invalid: 'Revisa las credenciales y la URL.',
+    auth: 'Revisa las credenciales.',
+    access: 'Revisa acceso, permisos y cuota.',
+    network: 'Revisa la red.',
+    schema: 'Campos incompatibles. Revisa las tablas o usa una Base vacía.',
+    switch: 'Desactiva antes de cambiar la aplicación o Base.',
+  },
   nav: {
     settings: 'Configuración',
   },
@@ -68,11 +93,16 @@ const es: TranslationKeys = {
     },
     printer: 'Impresora local',
     selectPrinter: 'Elegir impresora',
+    usb: 'USB directo',
+    queues: 'Colas de Windows',
+    refresh: 'Actualizar dispositivos',
+    scanning: 'Buscando…',
+    testStrip: 'Imprimir prueba',
+    stripSent: 'Enviado. Comprueba la impresión.',
+    disconnected: 'Sin conexión',
+    noUsb: 'No se detectó una impresora USB directa',
     printerHint:
-      'Elige una impresora ESC/POS instalada con el mismo ancho de papel.',
-    orders: 'Abrir carpeta de pedidos CSV',
-    ordersHint:
-      'Los pedidos completados y las pruebas se guardan por día. Vaciar la lista conserva los archivos.',
+      'Selecciona un dispositivo USB o una cola de Windows para una impresora ESC/POS del mismo ancho.',
     sound: {
       label: 'Sonido',
       printing: 'Sonido de impresión y pitido',
@@ -222,10 +252,8 @@ const es: TranslationKeys = {
     exported: 'Guardado en Descargas',
     errors: {
       printer:
-        'Error de impresión. Revisa la impresora, el ancho y la conexión.',
+        'Error al imprimir. Comprueba la conexión y si otra aplicación usa la impresora.',
       choosePrinter: 'Elige una impresora en Ajustes.',
-      archive:
-        'Error de acceso a los pedidos. Revisa los permisos y el espacio libre.',
 
       gone: 'Este recibo ya no está en memoria.',
       export: 'No se pudo guardar el archivo.',
