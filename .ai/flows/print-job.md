@@ -293,7 +293,9 @@ serial, payment method, amount paid and any explicit nonzero discount. Mixed
 payments fall back to the serial. Bark can inspect up to 64 KiB of receipt text
 before reducing the body to a 2048-byte item summary with numbered rows, units and two-decimal prices.
 The footer keeps the printed quantity and total, falling back to sums of parsed items. Both
-Bark and Feishu Base use sale.rs to recognize numbered and wrapped items.
+Bark and Feishu Base use sale.rs to recognize numbered and wrapped items. Names can span multiple
+lines, including model codes and punctuation. Category separators, discounts
+and receipt metadata end the current name.
 Other destinations and the stored receipt keep the original text.
 
 ## Local orders and reprints

@@ -56,6 +56,8 @@ pub(crate) fn order(text: &str) -> Order {
             continue;
         }
         if let Some(rest) = [
+            "[让价]",
+            "【让价】",
             "整单让价",
             "订单让价",
             "销售让价",
@@ -217,6 +219,41 @@ mod tests {
             "6号（支付宝:9.05元）"
         );
         assert_eq!(title("流水号:7\n现金 3.00\n微信 4.00"), "7号");
+    }
+
+    #[test]
+    fn joins_all_name_lines_without_category_or_discount_text() {
+        let text = "流水号:109
+商品 单价 数量 价格(￥)
+------办公文体(1.00)------
+1.得力档案袋27044( 1.00 1/个 1.00
+货品上无任何标志的
+)
+------打印(1.00)------
+2.打印1元 1.00 1/个 1.00
+------文具(12.00)------
+3.国誉Campus无线装 12.00 1/本 12.00
+订本 牛皮纸系列 A5
+80页WCN-CNB3815[ca
+mpus无线装订本
+牛皮纸系列 a5
+80页]
+[让价] -3.54
+-----------------------
+合计 3 10.46
+实付金额 10.46
+现金 10.46";
+        let body = layout(text);
+        let rows: Vec<_> = body.lines().collect();
+        assert_eq!(rows.len(), 6);
+        assert_eq!(
+            rows[2],
+            "1.得力档案袋27044(货品上无任何标志的) 1.00 1/个 1.00"
+        );
+        assert_eq!(rows[3], "2.打印1元 1.00 1/个 1.00");
+        assert_eq!(rows[4],"3.国誉Campus无线装订本 牛皮纸系列 A5 80页WCN-CNB3815[campus无线装订本牛皮纸系列 a5 80页] 12.00 1/本 12.00");
+        assert!(rows[5].ends_with("10.46"));
+        assert_eq!(title(text), "109号（现金:10.46元，让价:3.54元）");
     }
 
     #[test]
