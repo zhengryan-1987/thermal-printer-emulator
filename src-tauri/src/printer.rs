@@ -2,6 +2,7 @@
 mod usb;
 use crate::commands::PrinterChoice;
 use std::ptr::{null, null_mut};
+pub(crate) use usb::selected_device;
 use windows_sys::Win32::Graphics::Printing::*;
 
 pub fn installed() -> Vec<PrinterChoice> {

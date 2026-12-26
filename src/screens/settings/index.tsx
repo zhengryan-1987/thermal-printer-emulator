@@ -2,6 +2,7 @@ import { PrinterSettings } from './printer-settings';
 import { BitableSettings } from './bitable-settings';
 import { HAS_SPOOLER } from '@/shared/utils/print-order';
 import { PushSettings } from './push-settings';
+import { TakeawaySettings } from './takeaway-settings';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 
 import { CloseIcon } from '@/components/ui/icons';
@@ -275,6 +276,12 @@ export function SettingsPanel({
         )}
         {open && HAS_SPOOLER && <BitableSettings />}
         {open && <PushSettings saved={settings.push} update={update} />}
+        {open && HAS_SPOOLER && (
+          <TakeawaySettings
+            enabled={settings.takeaway_usb}
+            onChange={(enabled) => save({ takeaway_usb: enabled })}
+          />
+        )}
 
         <footer className="mt-auto flex flex-col gap-1 border-t border-border pt-5 text-xs text-muted">
           <p>

@@ -9,6 +9,8 @@ fn main() {
             "get_listener_status",
             "get_settings",
             "test_push",
+            "takeaway_status",
+            "get_takeaways",
             "get_lan_address",
             "print_test_receipt",
             "clear_receipts",

@@ -15,7 +15,7 @@ main.rs → lib::run()
     .plugin(updater)                  # Rust side only (see "Updates")
     .setup:
        build_tray()
-       spawn forward_changes, updates::watch
+       spawn forward_changes, updates::watch and the optional Windows USB observer
        show_main_window() unless launched with --autostart   # tauri.conf has visible: false
        log "started version=… locale=… autostart=…"
   webview: main.tsx → initLocale() (app_locale) → render App

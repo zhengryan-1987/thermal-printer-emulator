@@ -109,6 +109,15 @@ default.
 
 ## Receipt notifications
 
+`takeaway_status` (`allow-takeaway-status`) returns an `ITakeawayStatus` id.
+The active delivery tab and open Windows settings panel poll it when enabled.
+The webview cannot supply a command line, interface, USB address or payload.
+
+`get_takeaways` (`allow-get-takeaways`) and the `takeaways` event both deliver
+`ITakeaway[]`, newest first. Subscribe before the initial read using `useSynced`.
+Each entry carries its local id, receipt time, platform, pickup sequence and
+numbered items. An empty item list means the operator should check the order.
+
 test_push (allow-test-push) sends a fixed localized test message to the saved destination. No arguments. Failure returns settings.errors.pushFailed. Settings include push.channel and push.url.
 
 ## Local orders and reprints

@@ -81,6 +81,23 @@ export type IListenerStatus =
   | { state: 'listening'; port: number }
   | { state: 'failed'; port: number; error: IBindError };
 
+export interface ITakeaway {
+  id: number;
+  received_at: number;
+  platform: 'meituan' | 'taobao';
+  serial: string;
+  items: { number: number; name: string; specs: string; quantity: number }[];
+}
+
+export type ITakeawayStatus =
+  | 'off'
+  | 'connecting'
+  | 'driver'
+  | 'missing'
+  | 'failed'
+  | 'listening'
+  | 'write';
+
 /** Mirrors `settings::Bind`. */
 export type IBind = 'lan' | 'local';
 
@@ -99,6 +116,7 @@ export interface ISettings {
   code_page: number;
   sound: boolean;
   printer: string;
+  takeaway_usb: boolean;
   push: { channel: 'off' | 'bark' | 'wecom' | 'feishu'; url: string };
   language: ILanguage;
   theme: ITheme;

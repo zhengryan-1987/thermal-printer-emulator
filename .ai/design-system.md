@@ -47,7 +47,12 @@ the printer's cells (see Receipt rendering below).
 
 - 680×820 by default, resizable, minimum 640×480, centered. The receipt list has 16 px
   side padding, so 80 mm paper (576 dots + 2 × 16 margin) fits exactly at the minimum width.
-- **One top bar** (`App`): on the left the status and the address in one line
+- **View tabs** below the top bar switch between the virtual printer and
+  delivery orders. Keep both lists mounted. Left and right arrows move
+  between tabs. Delivery rows emphasize options in `accent` and quantity in
+  `warning`, with explicit brackets and text in both themes. The delivery
+  toolbar shows monitor status and hides all receipt-only actions.
+- **Virtual printer top bar** (`App`): on the left the status and the address in one line
   (`StatusBar`: dot + "Point your POS at `ip:port`" + Copy, or "Port N is in use"); on the
   right Print test receipt and Clear (when there are receipts) and the settings gear. The
   window title already names the app: no in-app title or tagline. While the port fails,

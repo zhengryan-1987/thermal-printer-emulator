@@ -108,6 +108,14 @@ fn same_device(a: &str, b: &str) -> bool {
         .is_some_and(|(a, b)| a.eq_ignore_ascii_case(b))
 }
 
+pub(crate) fn selected_device(selected: &str) -> Option<String> {
+    let requested = selected.strip_prefix(PREFIX)?;
+    let path = alternate_paths()
+        .into_iter()
+        .find(|p| same_device(p, requested))?;
+    Some(format!(r"USB\VID_6868&PID_0200\{}", identity(&path)?))
+}
+
 pub(super) fn choices() -> Vec<PrinterChoice> {
     let mut paths = paths(&GUID_DEVINTERFACE_USBPRINT);
     for alt in alternate_paths() {

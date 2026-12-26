@@ -27,6 +27,23 @@ export function TrashIcon() {
   );
 }
 
+export function PrinterIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-[18px]" aria-hidden {...STROKE}>
+      <path d="M6 8V3h12v5M6 17H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M17 11.5h1" />
+      <path d="M6 14h12v7H6z" />
+    </svg>
+  );
+}
+
+export function BagIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-[18px]" aria-hidden {...STROKE}>
+      <path d="M4.5 7.5h15l1 11.2a2 2 0 0 1-2 2.3h-13a2 2 0 0 1-2-2.3zM8 10V7a4 4 0 0 1 8 0v3" />
+    </svg>
+  );
+}
+
 export function CloseIcon() {
   return (
     <svg viewBox="0 0 24 24" className="size-[18px]" aria-hidden {...STROKE}>
