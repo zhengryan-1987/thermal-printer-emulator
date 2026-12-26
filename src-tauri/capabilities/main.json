@@ -11,6 +11,7 @@
     "allow-get-listener-status",
     "allow-get-settings",
     "allow-test-push",
+    "allow-takeaway-status",
     "allow-get-lan-address",
     "allow-print-test-receipt",
     "allow-clear-receipts",

@@ -237,6 +237,11 @@ pub fn get_settings(shared: State<'_, Arc<Shared>>) -> Settings {
 }
 
 #[tauri::command]
+pub fn takeaway_status(shared: State<'_, Arc<Shared>>) -> &'static str {
+    *lock(&shared.takeaway_status)
+}
+
+#[tauri::command]
 pub async fn test_push(shared: State<'_, Arc<Shared>>) -> Result<(), UiError> {
     let target = lock(&shared.settings).push.clone();
     let title = Locale::current().strings().test_title;
@@ -275,6 +280,13 @@ pub async fn set_settings(app: AppHandle, settings: Settings) -> Result<Settings
             current.language != settings.language,
             current.theme != settings.theme,
         );
+        #[cfg(windows)]
+        if current.takeaway_usb != settings.takeaway_usb
+            || current.push != settings.push
+            || current.printer != settings.printer
+        {
+            shared.takeaway_changes.notify_one();
+        }
         *current = settings.clone();
         changes
     };

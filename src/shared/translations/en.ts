@@ -80,6 +80,21 @@ const en = {
       gbk: 'GBK · Simplified Chinese',
       cp858: 'CP858 · Latin 1 with €',
     },
+    takeaway: {
+      title: 'Delivery alerts',
+      label: 'Monitor the USB receipt printer',
+      hint: 'Requires the selected Gprinter 58MBIII and USBPcap. Sends only the platform, ticket number, items, options and quantities from Meituan and Taobao tickets to Bark. No reprinting.',
+      off: 'Monitoring off',
+      bark: 'Save a Bark destination above first.',
+      connecting: 'Checking the printer…',
+      driver: 'USBPcapCMD not found. Install USBPcap.',
+      missing:
+        'Cannot verify the printer. Select the Gprinter USB device above.',
+      failed:
+        'Check USBPcap permissions and whether it is busy. Retrying shortly.',
+      listening: 'Listening for delivery tickets.',
+      write: 'Skipped a failed print transfer. Check the merchant app.',
+    },
     push: {
       label: 'Receipt notifications',
       off: 'Off',

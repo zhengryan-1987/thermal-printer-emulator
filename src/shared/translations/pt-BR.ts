@@ -78,6 +78,21 @@ const ptBR: TranslationKeys = {
       gbk: 'GBK · Chinês simplificado',
       cp858: 'CP858 · Latin 1 com €',
     },
+    takeaway: {
+      title: 'Avisos de entrega',
+      label: 'Monitorar a impressora USB',
+      hint: 'Requer a Gprinter 58MBIII selecionada e o USBPcap. Envia ao Bark apenas a plataforma, o número da senha, os produtos, as opções e as quantidades do Meituan e Taobao. Sem reimpressão.',
+      off: 'Monitoramento desativado',
+      bark: 'Salve primeiro um destino do Bark acima.',
+      connecting: 'Verificando a impressora…',
+      driver: 'USBPcapCMD não encontrado. Instale o USBPcap.',
+      missing:
+        'Não foi possível confirmar a impressora. Selecione a Gprinter USB acima.',
+      failed:
+        'Verifique as permissões e o uso do USBPcap. Tentaremos novamente em breve.',
+      listening: 'Aguardando recibos de entrega.',
+      write: 'Transferência com falha ignorada. Confira o aplicativo da loja.',
+    },
     push: {
       label: 'Notificações de cupons',
       off: 'Desativadas',

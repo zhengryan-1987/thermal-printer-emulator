@@ -12,6 +12,7 @@ pub mod receipts;
 mod sale;
 pub mod settings;
 mod shell;
+mod takeaway;
 mod test_receipt;
 mod updates;
 
@@ -79,7 +80,10 @@ pub fn run() {
                 archive::Archive::new(handle.path().app_local_data_dir()?.join("feishu.dpapi"));
             tauri::async_runtime::spawn(archive.clone().run());
             shared.archive = Some(archive);
-            app.manage(Arc::new(shared));
+            let shared = Arc::new(shared);
+            #[cfg(windows)]
+            tauri::async_runtime::spawn(takeaway::usb::watch(shared.clone()));
+            app.manage(shared);
             app.manage(shell::TrayStatus::default());
             app.manage(updates::Available::default());
             shell::build_tray(handle)?;
@@ -120,6 +124,7 @@ pub fn run() {
             commands::get_listener_status,
             commands::get_settings,
             commands::test_push,
+            commands::takeaway_status,
             commands::get_lan_address,
             commands::print_test_receipt,
             commands::clear_receipts,

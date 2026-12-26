@@ -109,6 +109,10 @@ default.
 
 ## Receipt notifications
 
+`takeaway_status` (`allow-takeaway-status`) returns an `ITakeawayStatus` id.
+Only the open Windows settings panel polls it when monitoring is enabled.
+The webview cannot supply a command line, interface, USB address or payload.
+
 test_push (allow-test-push) sends a fixed localized test message to the saved destination. No arguments. Failure returns settings.errors.pushFailed. Settings include push.channel and push.url.
 
 ## Local orders and reprints

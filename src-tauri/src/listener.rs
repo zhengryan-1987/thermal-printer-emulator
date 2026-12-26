@@ -83,6 +83,9 @@ pub struct Shared {
     pub settings: Arc<Mutex<Settings>>,
     pub(crate) archive: Option<Arc<crate::archive::Archive>>,
     pub(crate) push: crate::push::Queue,
+    pub(crate) takeaway_status: Mutex<&'static str>,
+    #[cfg(windows)]
+    pub(crate) takeaway_changes: Notify,
     /// Wakes the UI forwarder after receipts or the status changed. It reads the current
     /// state when it wakes, so a burst of changes is one wake-up: a client printing receipts
     /// as fast as it can never queues memory.
@@ -97,6 +100,9 @@ impl Shared {
             settings: Arc::new(Mutex::new(settings)),
             archive: None,
             push: Default::default(),
+            takeaway_status: Mutex::new("off"),
+            #[cfg(windows)]
+            takeaway_changes: Notify::new(),
             changes: Notify::new(),
         }
     }

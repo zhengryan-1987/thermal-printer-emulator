@@ -228,6 +228,15 @@ impl Receipts {
         }
     }
 
+    pub(crate) fn discard(&mut self, id: u64) {
+        let Some(index) = self.receipts.iter().position(|r| r.summary.id == id) else {
+            return;
+        };
+        if let Some(removed) = self.receipts.remove(index) {
+            self.total -= removed.weight;
+        }
+    }
+
     /// Drops every finished receipt; one still printing stays.
     pub fn clear(&mut self) {
         self.receipts
