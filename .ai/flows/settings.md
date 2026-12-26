@@ -71,6 +71,12 @@ credits (`design-system.md`).
 
 ## Receipt notifications
 
+`takeaway_usb` defaults to false, including for legacy settings. Saving
+changes to this switch, printer or push destination wakes the Windows
+observer. Require Bark and the selected USB device before reading print
+traffic. A failed connection retries after ten seconds. Disabling the
+observer stops its child and drops the open burst.
+
 The push field holds a channel (off by default, bark, wecom or feishu) and URL as one validated unit. Apply saves both. Off clears the URL. The masked URL is stored unencrypted in settings.json.
 
 ## Local orders and reprints

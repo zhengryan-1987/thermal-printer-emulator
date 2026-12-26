@@ -49,6 +49,7 @@ pub struct Settings {
     pub sound: bool,
     pub printer: String,
     pub push: crate::push::Push,
+    pub takeaway_usb: bool,
     pub language: Language,
     pub theme: Theme,
     /// Paper zoom in percent, one of `ZOOM_STEPS`.
@@ -65,6 +66,7 @@ impl Default for Settings {
             sound: true,
             printer: String::new(),
             push: Default::default(),
+            takeaway_usb: false,
             language: Language::System,
             theme: Theme::System,
             zoom: 100,
@@ -211,6 +213,7 @@ mod tests {
             sound: false,
             printer: String::new(),
             push: Default::default(),
+            takeaway_usb: true,
             language: Language::PtBr,
             theme: Theme::Dark,
             zoom: 150,

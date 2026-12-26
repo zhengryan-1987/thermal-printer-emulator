@@ -286,6 +286,19 @@ Preview, extracted text and reprints share the same blocks.
 
 ## Receipt notifications
 
+Before completing a TCP receipt, classify possible delivery headers in the
+original ESC/POS text. Remove recognized tickets from the list and skip
+the sales and archive paths. Only Done can enqueue a Bark alert.
+The Windows USB observer sends selected bulk writes directly to the same
+classifier after 1.6 s of silence. Drop failed bursts and cap them at 2 MiB.
+No USB bytes enter the TCP listener. Ignore images and barcode payloads.
+
+Meituan verifies the footer or an explicit item count. Taobao uses a separate
+quantity line and a checked total. Move bracketed options in front of each
+name and omit the customer block. On invalid details send a review prompt.
+Deduplicate the last 512 successful alerts by local day and platform title.
+A later complete copy can replace a review prompt.
+
 Capture::end enqueues nonempty receipt text only on Done. A cut and a clean EOF each finish the open receipt once. The worker skips queued messages whose target changed. In-flight deliveries can finish after disabling.
 
 Bark formats Chinese sales receipts at delivery time. The title uses the receipt

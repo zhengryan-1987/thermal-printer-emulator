@@ -250,6 +250,12 @@ GBK uses `encoding_rs` for streaming multibyte decoding and test receipt encodin
 
 ## Receipt notifications
 
+Delivery alerts use the existing Bark queue and the Rust `regex` crate for
+printed product columns. On Windows the optional observer uses Tokio process
+support and windows-sys to pair the selected Gprinter with USBPcapCMD. The
+external driver and helper are installed separately. The emulator owns the
+helper lifetime and requires no second tray app.
+
 Opt-in receipt forwarding uses the existing updater dependencies reqwest and rustls directly for HTTPS POST with JSON and system trust. Only the Rust core accesses the network.
 
 ## Local orders and reprints

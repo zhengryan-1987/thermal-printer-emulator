@@ -95,6 +95,13 @@ context. **Never** log receipt bytes or text: they can carry customer data.
 
 ## Receipt notifications
 
+`takeaway.rs` recognizes delivery headers and builds bounded item summaries.
+On Windows `takeaway/usb/device.rs` verifies the selected USBPRINT device,
+hub, address and endpoint. `takeaway/usb.rs` starts USBPcapCMD from a fixed
+Program Files path with a single verified address. A Windows job object
+terminates the child on exit. Stop on ambiguous identity or malformed packets.
+Keep raw USB traffic in memory only and out of logs, previews and reprints.
+
 push.rs validates HTTPS endpoints and provider response codes. A single worker handles at most 16 waiting messages with an eight-second timeout per request, no redirects and no retries. Never log URLs, response bodies or message text.
 
 ## Local orders and reprints

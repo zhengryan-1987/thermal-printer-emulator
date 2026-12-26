@@ -11,6 +11,7 @@ use tokio::sync::mpsc;
 use crate::escpos::model::Block;
 use crate::listener::lock;
 use crate::settings::Settings;
+use crate::takeaway::Notification;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -61,6 +62,13 @@ impl Push {
     }
 
     fn request(&self, text: &str) -> Option<(Url, Value)> {
+        self.payload(text, None)
+    }
+
+    fn payload(&self, text: &str, delivery: Option<&Notification>) -> Option<(Url, Value)> {
+        if delivery.is_some() && self.channel != Channel::Bark {
+            return None;
+        }
         if !self.valid() {
             return None;
         }
@@ -70,7 +78,12 @@ impl Push {
             Channel::Bark => {
                 let key = url.path().trim_start_matches('/').to_owned();
                 url.set_path("/push");
-                json!({"device_key": key, "title": bark::title(text), "body": bark::layout(text)})
+                match delivery {
+                    Some(order) => json!({"device_key":key,"title":order.title,"body":order.body}),
+                    None => {
+                        json!({"device_key": key, "title": bark::title(text), "body": bark::layout(text)})
+                    }
+                }
             }
             Channel::Wecom => json!({"msgtype":"text","text":{"content":text}}),
             Channel::Feishu => json!({"msg_type":"text","content":{"text":text}}),
@@ -94,8 +107,11 @@ impl Push {
     }
 
     pub async fn send(&self, text: &str) -> Option<()> {
+        self.post(self.request(text)?).await
+    }
+
+    async fn post(&self, (url, body): (Url, Value)) -> Option<()> {
         static CLIENT: OnceLock<Option<Client>> = OnceLock::new();
-        let (url, body) = self.request(text)?;
         let client = CLIENT
             .get_or_init(|| {
                 let _ = rustls::crypto::ring::default_provider().install_default();
@@ -157,30 +173,67 @@ pub fn receipt_text(blocks: &[Block], channel: Channel) -> String {
     text.trim().to_owned()
 }
 
+enum Message {
+    Sale(String),
+    Takeaway(Notification),
+}
 #[derive(Default)]
-pub struct Queue(OnceLock<mpsc::Sender<(Push, String)>>);
+pub struct Queue(OnceLock<mpsc::Sender<(Push, Message)>>);
 
 impl Queue {
     pub fn enqueue(&self, settings: &Arc<Mutex<Settings>>, target: Push, text: String) {
         if text.is_empty() {
             return;
         }
+        self.submit(settings, target, Message::Sale(text))
+    }
+
+    pub(crate) fn takeaway(
+        &self,
+        settings: &Arc<Mutex<Settings>>,
+        target: Push,
+        order: Notification,
+    ) {
+        if target.channel == Channel::Bark {
+            self.submit(settings, target, Message::Takeaway(order))
+        }
+    }
+
+    fn submit(&self, settings: &Arc<Mutex<Settings>>, target: Push, message: Message) {
         let tx = self.0.get_or_init(|| {
-            let (tx, mut rx) = mpsc::channel::<(Push, String)>(16);
+            let (tx, mut rx) = mpsc::channel::<(Push, Message)>(16);
             let settings = Arc::clone(settings);
             tokio::spawn(async move {
-                while let Some((target, text)) = rx.recv().await {
+                let mut sent = crate::takeaway::Sent::default();
+                while let Some((target, message)) = rx.recv().await {
                     if lock(&settings).push != target {
                         continue;
                     }
-                    if target.send(&text).await.is_none() {
+                    let result = match message {
+                        Message::Sale(text) => target.send(&text).await,
+                        Message::Takeaway(order) => {
+                            let day = chrono::Local::now().date_naive();
+                            if sent.contains(day, &order) {
+                                continue;
+                            }
+                            let Some(payload) = target.payload("", Some(&order)) else {
+                                continue;
+                            };
+                            let result = target.post(payload).await;
+                            if result.is_some() {
+                                sent.remember(day, order);
+                            }
+                            result
+                        }
+                    };
+                    if result.is_none() {
                         log::warn!("receipt_push_failed channel={:?}", target.channel);
                     }
                 }
             });
             tx
         });
-        if tx.try_send((target, text)).is_err() {
+        if tx.try_send((target, message)).is_err() {
             log::warn!("receipt_push_queue_full");
         }
     }
@@ -198,6 +251,57 @@ mod tests {
         Push {
             channel,
             url: url.into(),
+        }
+    }
+
+    #[test]
+    fn delivery_cuts_send_only_items_to_bark_and_leave_sales_alone() {
+        use crate::takeaway::tests::{BAG, TAO};
+        for channel in [Channel::Bark, Channel::Off, Channel::Wecom, Channel::Feishu] {
+            let settings = Settings {
+                push: target(channel, "https://api.day.app/example"),
+                ..Settings::default()
+            };
+            let shared = Shared::new(Receipts::default(), settings);
+            let (tx, mut rx) = mpsc::channel(8);
+            shared.push.0.set(tx).expect("mock queue");
+            let mut capture = Capture::new(
+                "127.0.0.1:9100".parse().expect("address"),
+                Paper::Mm58,
+                CodePage::Gbk,
+                &shared,
+            );
+            for ticket in [BAG, TAO] {
+                for chunk in encoding_rs::GBK.encode(ticket).0.chunks(7) {
+                    capture.feed(chunk).expect("ticket fragment");
+                }
+                capture.feed(b"\x1dV\x01").expect("cut");
+            }
+            assert!(lock(&shared.receipts).summaries().is_empty());
+            if channel == Channel::Bark {
+                for (title, item) in [
+                    ("（袋鼠来了#17）", "【蓝色】【细头】彩笔 ×2"),
+                    ("（桃桃来了#1）", "【A4黑白单面】文件打印 ×8"),
+                ] {
+                    let (target, Message::Takeaway(order)) = rx.try_recv().expect("delivery")
+                    else {
+                        panic!("expected delivery")
+                    };
+                    let (_, payload) = target.payload("", Some(&order)).expect("Bark");
+                    assert_eq!(payload["title"], title);
+                    assert!(order.body.contains(item));
+                    assert!(!payload.to_string().contains("12345678901"));
+                }
+            }
+            assert!(rx.try_recv().is_err());
+            capture
+                .feed(&encoding_rs::GBK.encode("美团闪购物袋 3.00\n").0)
+                .expect("sale");
+            capture.finish(ReceiptState::Done);
+            assert_eq!(lock(&shared.receipts).summaries().len(), 1);
+            if channel != Channel::Off {
+                assert!(matches!(rx.try_recv().expect("sale").1, Message::Sale(_)));
+            }
         }
     }
 
@@ -273,7 +377,9 @@ mod tests {
             .feed(&encoding_rs::GBK.encode(&text).0)
             .expect("feed");
         capture.finish(ReceiptState::Done);
-        let (target, body) = rx.try_recv().expect("push");
+        let (target, Message::Sale(body)) = rx.try_recv().expect("push") else {
+            panic!("expected sale")
+        };
         let (_, request) = target.request(&body).expect("payload");
         assert_eq!(request["title"], "83号（支付宝:300元，让价:3元）");
         let body = request["body"].as_str().expect("body");
@@ -306,10 +412,10 @@ mod tests {
         capture
             .feed(b"\xd0\xce\xc4\n123\n\x1dV\x00abc")
             .expect("rest");
-        assert_eq!(rx.try_recv().expect("cut").1, "中文\n123");
+        assert!(matches!(rx.try_recv().expect("cut").1, Message::Sale(s) if s=="中文\n123"));
         assert!(rx.try_recv().is_err());
         capture.finish(ReceiptState::Done);
-        assert_eq!(rx.try_recv().expect("eof").1, "abc");
+        assert!(matches!(rx.try_recv().expect("eof").1,Message::Sale(s) if s=="abc"));
         for state in [
             ReceiptState::ConnectionError,
             ReceiptState::IdleTimeout,
@@ -326,7 +432,9 @@ mod tests {
         let mut capture = start();
         capture.feed(&[0xd6, 0xd0].repeat(1500)).expect("long");
         capture.finish(ReceiptState::Done);
-        let text = rx.try_recv().expect("long text").1;
+        let Message::Sale(text) = rx.try_recv().expect("long text").1 else {
+            panic!("expected sale")
+        };
         assert!(text.len() > 2048);
         assert!(bark::layout(&text).len() <= 2048);
         lock(&shared.settings).push = Push::default();

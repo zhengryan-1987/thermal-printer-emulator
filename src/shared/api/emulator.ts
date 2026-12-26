@@ -6,7 +6,12 @@ import type {
   IListenerStatus,
   IReceiptSummary,
   IReceiptView,
+  ITakeawayStatus,
 } from '@/shared/interfaces/emulator';
+
+export function getTakeawayStatus(): Promise<ITakeawayStatus> {
+  return invoke<ITakeawayStatus>('takeaway_status');
+}
 
 /** Printed receipts, oldest first. */
 export function getReceipts(): Promise<IReceiptSummary[]> {

@@ -78,6 +78,21 @@ const es: TranslationKeys = {
       gbk: 'GBK · Chino simplificado',
       cp858: 'CP858 · Latín 1 con €',
     },
+    takeaway: {
+      title: 'Avisos de pedidos a domicilio',
+      label: 'Supervisar la impresora USB',
+      hint: 'Requiere una Gprinter 58MBIII seleccionada y USBPcap. Solo se envían a Bark la plataforma, el número de turno, los artículos, las opciones y las cantidades de Meituan y Taobao. No se reimprimen los recibos.',
+      off: 'Supervisión desactivada',
+      bark: 'Primero guarda un destino de Bark arriba.',
+      connecting: 'Comprobando la impresora…',
+      driver: 'No se encontró USBPcapCMD. Instala USBPcap.',
+      missing:
+        'No se pudo verificar la impresora. Selecciona la Gprinter USB arriba.',
+      failed: 'Revisa los permisos y el uso de USBPcap. Se volverá a intentar.',
+      listening: 'Esperando recibos de pedidos a domicilio.',
+      write:
+        'Se omitió una transferencia fallida. Revisa la aplicación del comercio.',
+    },
     push: {
       label: 'Avisos de recibos',
       off: 'Desactivados',

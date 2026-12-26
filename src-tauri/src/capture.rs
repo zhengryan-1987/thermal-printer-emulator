@@ -186,6 +186,29 @@ impl<'a> Capture<'a> {
 
     fn end(&self, id: u64, state: ReceiptState, cut: Option<Cut>) {
         let push = lock(&self.shared.settings).push.clone();
+        // Classify before publishing Done, queueing a sale or exporting to Feishu.
+        let candidate = {
+            let receipts = lock(&self.shared.receipts);
+            receipts
+                .raw(id)
+                .filter(|raw| crate::takeaway::candidate(raw))
+                .map(<[u8]>::to_vec)
+        };
+        if let Some(raw) = candidate {
+            let orders = crate::takeaway::orders(&raw);
+            if !orders.is_empty() {
+                lock(&self.shared.receipts).discard(id);
+                if state == ReceiptState::Done {
+                    for order in orders {
+                        self.shared
+                            .push
+                            .takeaway(&self.shared.settings, push.clone(), order);
+                    }
+                }
+                self.shared.changed();
+                return;
+            }
+        }
         let (summary, text, archive_text) = {
             let mut receipts = lock(&self.shared.receipts);
             receipts.finish(id, state, cut);

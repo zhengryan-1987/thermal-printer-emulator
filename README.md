@@ -238,6 +238,31 @@ link is stored in plain text in local settings. Images and incomplete jobs are s
 WeCom and Feishu messages longer than 2045 UTF-8 bytes are shortened. Delivery is best effort, with no
 retries or offline storage. Failed sends are logged without the URL or receipt.
 
+**How can I get delivery alerts on Windows?**
+
+1. Keep the merchant apps pointed at the physical printer. Install USBPcap with
+   USBPcapCMD, select the Gprinter 58MBIII USB device (6868:0200) in Settings
+   and save a Bark destination above.
+2. Enable **Delivery alerts → Monitor the USB receipt printer**. Wait for the
+   listening status. Leave the emulator running in the tray. Stop any separate
+   monitor using the same USBPcap interface.
+3. Check the next normal order. Expect `（袋鼠来了#17）` for Meituan or
+   `（桃桃来了#1）` for Taobao, with lines like `【A4黑白单面】文件打印 ×8`.
+   The number is the printed pickup sequence. Check the merchant app if the
+   notification asks you to verify the items.
+
+USB monitoring is off by default. The emulator manages a hidden USBPcapCMD
+process for the selected device. Print traffic from all apps sharing that printer
+is filtered in memory. Only recognized text orders send alerts. Image-only
+receipts and unsupported layouts can be missed. USB traffic cannot confirm
+that paper came out. The observer never sends anything to the printer.
+
+Recognized delivery tickets arriving over TCP also bypass completed previews,
+manual reprints, sales notifications and Feishu Base. Only Bark receives the
+delivery summary. Customer and delivery sections are excluded. Keep personal
+details out of product names and options. Duplicate platform and pickup numbers
+are suppressed for the local day while the app runs (last 512 successful alerts).
+
 **What are the limits?** Up to 16 MB per receipt and 16 connections at once. A connection
 that sends nothing for 5 minutes is closed.
 
