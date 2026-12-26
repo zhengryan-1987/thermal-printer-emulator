@@ -522,6 +522,7 @@ mod tests {
         );
         let wrappers = [
             include_str!("../../src/shared/api/app.ts"),
+            include_str!("../../src/shared/api/bitable.ts"),
             include_str!("../../src/shared/api/emulator.ts"),
             include_str!("../../src/shared/api/settings.ts"),
         ]
