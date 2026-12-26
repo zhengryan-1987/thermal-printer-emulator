@@ -9,7 +9,7 @@ interface ITakeawaySettingsProps {
   onChange: (enabled: boolean) => void;
 }
 
-function TakeawayStatus() {
+export function TakeawayStatus() {
   const { t } = useTranslation();
   const [status, setStatus] = useState<ITakeawayStatus>('connecting');
 
@@ -30,7 +30,15 @@ function TakeawayStatus() {
   }, []);
 
   return (
-    <p role="status" className="text-sm text-ink">
+    <p role="status" className="flex items-center gap-2 text-sm text-ink">
+      <span
+        aria-hidden
+        className={
+          status === 'listening'
+            ? 'size-2 shrink-0 rounded-full bg-success'
+            : 'size-2 shrink-0 rounded-full bg-muted'
+        }
+      />
       {t(`settings.takeaway.${status}`)}
     </p>
   );

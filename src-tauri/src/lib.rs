@@ -125,6 +125,7 @@ pub fn run() {
             commands::get_settings,
             commands::test_push,
             commands::takeaway_status,
+            commands::get_takeaways,
             commands::get_lan_address,
             commands::print_test_receipt,
             commands::clear_receipts,

@@ -21,46 +21,51 @@ fn duplicate_copies_do_not_hide_a_later_complete_order() {
 #[test]
 fn recognizes_bags_and_keeps_decimal_continuations() {
     let msg = notification(BAG).expect("Meituan");
-    assert_eq!(msg.title, "（袋鼠来了#17）");
+    assert_eq!(msg.title(), "袋鼠来了#17（共2样）");
     assert_eq!(
-        msg.body,
-        "【一个】风阻跳绳2.0-轴承款 ×1\n【蓝色】【细头】彩笔 ×2"
+        msg.body(),
+        "1、【一个】【1个】风阻跳绳2.0-轴承款\n2、【蓝色】【细头】【2个】彩笔"
     );
-    assert!(!msg.body.contains("配送费"));
+    assert!(!msg.body().contains("配送费"));
 }
 
 #[test]
 fn checks_numbered_total_and_keeps_wrapped_print_options() {
     let text="#8 美团闪购\n3件商品\n1号口袋\n1.作业/合同打印\n（A4黑白单面） x2 ￥1.00\n2.中性笔 x1 ￥2.00\n合计 ￥3.00\n";
     assert_eq!(
-        notification(text).expect("total").body,
-        "【A4黑白单面】作业/合同打印 ×2\n中性笔 ×1"
+        notification(text).expect("total").body(),
+        "1、【A4黑白单面】【2个】作业/合同打印\n2、【1个】中性笔"
     );
     assert_eq!(
         notification(&text.replace("3件", "2件"))
             .expect("mismatch")
-            .body,
+            .body(),
         REVIEW
     );
     assert_eq!(
-        label("照片打印-[2寸4张（vx:12345678901发）]").as_deref(),
-        Some("【2寸4张】照片打印")
+        item(1, "照片打印-[2寸4张（vx:12345678901发）]", 2)
+            .expect("photo")
+            .specs,
+        "【2寸4张】"
     );
 }
 
 #[test]
 fn highlights_specs_and_checks_taobao_totals() {
     let msg = notification(TAO).expect("Taobao");
-    assert_eq!(msg.title, "（桃桃来了#1）");
-    assert_eq!(msg.body, "【A4黑白单面】文件打印 ×8\n【大号】笔记本 ×2");
-    assert!(!msg.body.contains("地址"));
+    assert_eq!(msg.title(), "桃桃来了#1（共2样）");
+    assert_eq!(
+        msg.body(),
+        "1、【A4黑白单面】【8个】文件打印\n2、【大号】【2个】笔记本"
+    );
+    assert!(!msg.body().contains("地址"));
     for broken in [
         TAO.replace(":10", ":11"),
         BAG.replace("#17完", "#9完"),
         BAG.replace("* 1 32.45", ""),
         BAG.replace("风阻跳绳", "顾客电话"),
     ] {
-        assert_eq!(notification(&broken).expect("header").body, REVIEW);
+        assert_eq!(notification(&broken).expect("header").body(), REVIEW);
     }
     assert!(notification("流水号:17\n1. 美团闪购物袋\n实付金额 5").is_none());
 }
@@ -86,7 +91,53 @@ fn limits_utf8_and_rejects_contact_fields() {
     }
     s.push_str("--------\n总件数:100");
     let msg = notification(&s).expect("long");
-    assert!(msg.body.len() <= 2048 && msg.body.ends_with('…'));
+    assert!(msg.body().len() <= 2048 && msg.body().ends_with('…'));
+    assert_eq!(msg.items.len(), 100);
+    assert_eq!(msg.title(), "桃桃来了#3（共100样）");
     let msg = notification(&TAO.replace("文件打印", "文件打印 微信 12345678901")).expect("safe");
-    assert!(!msg.body.contains("12345678901"));
+    assert!(!msg.body().contains("12345678901"));
+}
+
+#[test]
+fn history_groups_copies_by_day_platform_and_serial_and_backfills_missing_items() {
+    let mut history = History::default();
+    let mut revision = 0;
+    let now = Local::now();
+    let partial = notification("美团闪购 #17").expect("header");
+    let full = notification(BAG).expect("full");
+    assert!(history.record(&partial, now));
+    assert_eq!(partial.title(), "袋鼠来了#17");
+    assert!(history.changed_since(&mut revision).is_some());
+    assert!(!history.record(&partial, now));
+    assert!(history.changed_since(&mut revision).is_none());
+    assert!(history.record(&full, now));
+    assert!(!history.record(&partial, now));
+    assert!(!history.record(&full, now));
+    let rows = history.changed_since(&mut revision).expect("updated");
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].id, 1);
+    assert_eq!(rows[0].order.items.len(), 2);
+    assert!(history.record(&notification("淘宝闪购 #17").expect("other"), now));
+    assert!(history.record(&full, now + chrono::Duration::days(2)));
+    assert_eq!(history.snapshot().len(), 3);
+    for n in 100..160 {
+        history.record(
+            &notification(&format!("美团闪购 #{n}")).expect("order"),
+            now,
+        );
+    }
+    let rows = history.snapshot();
+    assert_eq!(rows.len(), 50);
+    assert_eq!(rows[0].order.serial, "159");
+}
+
+#[test]
+fn numbers_items_across_bags_and_counts_product_lines() {
+    let text="美团闪购 #20\n1号口袋\n1.彩笔（黑色） * 3 6.00\n2号口袋\n1.文件打印（A4单面） * 8 4.00\n#20完";
+    let msg = notification(text).expect("two bags");
+    assert_eq!(msg.title(), "袋鼠来了#20（共2样）");
+    assert_eq!(
+        msg.body(),
+        "1、【黑色】【3个】彩笔\n2、【A4单面】【8个】文件打印"
+    );
 }

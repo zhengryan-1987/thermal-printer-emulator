@@ -79,7 +79,9 @@ impl Push {
                 let key = url.path().trim_start_matches('/').to_owned();
                 url.set_path("/push");
                 match delivery {
-                    Some(order) => json!({"device_key":key,"title":order.title,"body":order.body}),
+                    Some(order) => {
+                        json!({"device_key":key,"title":order.title(),"body":order.body()})
+                    }
                     None => {
                         json!({"device_key": key, "title": bark::title(text), "body": bark::layout(text)})
                     }
@@ -278,10 +280,17 @@ mod tests {
                 capture.feed(b"\x1dV\x01").expect("cut");
             }
             assert!(lock(&shared.receipts).summaries().is_empty());
+            let history = lock(&shared.takeaways).snapshot();
+            assert_eq!(history.len(), 2);
+            let json = serde_json::to_value(history).expect("view");
+            assert_eq!(json[0]["platform"], "taobao");
+            assert_eq!(json[0]["items"][0]["quantity"], 8);
+            assert_eq!(json[0]["items"][1]["number"], 2);
+            assert!(!json.to_string().contains("12345678901"));
             if channel == Channel::Bark {
                 for (title, item) in [
-                    ("（袋鼠来了#17）", "【蓝色】【细头】彩笔 ×2"),
-                    ("（桃桃来了#1）", "【A4黑白单面】文件打印 ×8"),
+                    ("袋鼠来了#17（共2样）", "2、【蓝色】【细头】【2个】彩笔"),
+                    ("桃桃来了#1（共2样）", "1、【A4黑白单面】【8个】文件打印"),
                 ] {
                     let (target, Message::Takeaway(order)) = rx.try_recv().expect("delivery")
                     else {
@@ -289,7 +298,7 @@ mod tests {
                     };
                     let (_, payload) = target.payload("", Some(&order)).expect("Bark");
                     assert_eq!(payload["title"], title);
-                    assert!(order.body.contains(item));
+                    assert!(payload["body"].as_str().expect("text").contains(item));
                     assert!(!payload.to_string().contains("12345678901"));
                 }
             }

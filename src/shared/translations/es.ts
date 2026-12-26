@@ -26,6 +26,25 @@ const es: TranslationKeys = {
     schema: 'Campos incompatibles. Revisa las tablas o usa una Base vacía.',
     switch: 'Desactiva antes de cambiar la aplicación o Base.',
   },
+  orders: {
+    tabs: 'Vistas de recibos',
+    printer: 'Impresora virtual',
+    delivery: 'Pedidos a domicilio',
+    meituan: 'Meituan ',
+    taobao: 'Taobao ',
+    count: ' (%{count} líneas)',
+    number: '%{number}. ',
+    quantity: '【%{quantity} uds.】',
+    empty: 'Aún no hay pedidos a domicilio',
+    off: 'Supervisión USB desactivada',
+    local: 'Solo local. Bark desactivado.',
+    setup:
+      'Selecciona la Gprinter USB y activa la supervisión de pedidos en los ajustes.',
+    openSettings: 'Abrir ajustes',
+    waiting:
+      'Aquí verás los artículos, las opciones y las cantidades de los pedidos de Meituan y Taobao.',
+    review: 'Comprueba los artículos en la aplicación del comercio.',
+  },
   nav: {
     settings: 'Configuración',
   },
@@ -81,9 +100,8 @@ const es: TranslationKeys = {
     takeaway: {
       title: 'Avisos de pedidos a domicilio',
       label: 'Supervisar la impresora USB',
-      hint: 'Requiere una Gprinter 58MBIII seleccionada y USBPcap. Solo se envían a Bark la plataforma, el número de turno, los artículos, las opciones y las cantidades de Meituan y Taobao. No se reimprimen los recibos.',
+      hint: 'Selecciona la Gprinter 58MBIII e instala USBPcap para ver los pedidos. Activa Bark para recibir el turno, los artículos, las opciones y las cantidades. Los recibos no se reimprimen.',
       off: 'Supervisión desactivada',
-      bark: 'Primero guarda un destino de Bark arriba.',
       connecting: 'Comprobando la impresora…',
       driver: 'No se encontró USBPcapCMD. Instala USBPcap.',
       missing:

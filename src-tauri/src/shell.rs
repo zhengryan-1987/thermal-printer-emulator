@@ -70,6 +70,7 @@ pub async fn forward_changes(app: AppHandle) {
     let shared = Arc::clone(&app.state::<Arc<Shared>>());
     let mut sent_status: Option<ListenerStatus> = None;
     let mut sent_receipts: Option<Vec<ReceiptSummary>> = None;
+    let mut takeaway_revision = 0;
     loop {
         shared.changes.notified().await;
         let status = lock(&shared.status).clone();
@@ -96,6 +97,12 @@ pub async fn forward_changes(app: AppHandle) {
                 log::error!("emit_failed event=receipts error={error}");
             }
             sent_receipts = Some(receipts);
+        }
+        let tickets = lock(&shared.takeaways).changed_since(&mut takeaway_revision);
+        if let Some(tickets) = tickets {
+            if let Err(error) = app.emit("takeaways", &tickets) {
+                log::error!("emit_failed event=takeaways error={error}");
+            }
         }
         tokio::time::sleep(FORWARD_PAUSE).await;
     }

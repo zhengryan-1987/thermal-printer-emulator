@@ -250,6 +250,9 @@ GBK uses `encoding_rs` for streaming multibyte decoding and test receipt encodin
 
 ## Receipt notifications
 
+The main view separates virtual receipts and delivery orders into tabs.
+The Rust core keeps up to 50 sanitized delivery records in memory and
+publishes a new snapshot when a ticket arrives or gains missing details.
 Delivery alerts use the existing Bark queue and the Rust `regex` crate for
 printed product columns. On Windows the optional observer uses Tokio process
 support and windows-sys to pair the selected Gprinter with USBPcapCMD. The

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { ListenerFailureHint } from '@/app/listener-status';
+import { OrderTabs, type IOrderTab } from '@/app/order-tabs';
 import { StatusBar } from '@/app/status-bar';
 import { UpdateBanner } from '@/app/update-banner';
 import { IconButton } from '@/components/ui/icon-button';
@@ -9,13 +10,17 @@ import { ReceiptsScreen } from '@/screens/receipts';
 import { ClearButton } from '@/screens/receipts/clear-button';
 import { TestReceiptButton } from '@/screens/receipts/test-receipt-button';
 import { SettingsPanel } from '@/screens/settings';
+import { TakeawayStatus } from '@/screens/settings/takeaway-settings';
+import { TakeawaysScreen } from '@/screens/takeaways';
 import { getAppLocale, quitApp } from '@/shared/api/app';
 import {
   getLanAddress,
   getListenerStatus,
   getReceipts,
+  getTakeaways,
   onListenerStatus,
   onReceipts,
+  onTakeaways,
 } from '@/shared/api/emulator';
 import {
   getSettings,
@@ -34,12 +39,15 @@ import type {
   IReceiptSummary,
   ISettings,
   ISettingsChange,
+  ITakeaway,
 } from '@/shared/interfaces/emulator';
+import { HAS_SPOOLER } from '@/shared/utils/print-order';
 import { hasCommandKey, IS_MAC, isTyping } from '@/shared/utils/shortcut';
 import { stepZoom } from '@/shared/utils/zoom';
 
 const STARTING: IListenerStatus = { state: 'starting' };
 const NO_RECEIPTS: IReceiptSummary[] = [];
+const NO_TAKEAWAYS: ITakeaway[] = [];
 
 /** Whether a modal dialog is open: shortcuts and Esc belong to it then. */
 function dialogOpen(): boolean {
@@ -51,6 +59,9 @@ export function App() {
   const status =
     useSynced(onListenerStatus, getListenerStatus, STARTING) ?? STARTING;
   const receipts = useSynced(onReceipts, getReceipts, NO_RECEIPTS);
+  const orders = useSynced(onTakeaways, getTakeaways, NO_TAKEAWAYS);
+  const [tab, setTab] = useState<IOrderTab>('printer');
+  const delivery = tab === 'delivery';
   const [settings, setSettings] = useState<ISettings | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   // `undefined` until known, `null` offline.
@@ -182,6 +193,7 @@ export function App() {
         return;
       }
       if (!hasCommandKey(event) || !settings || dialogOpen()) return;
+      if (delivery && event.key !== ',') return;
       if (event.key === '=' || event.key === '+') {
         event.preventDefault();
         zoom((current) => stepZoom(current, 1));
@@ -218,6 +230,7 @@ export function App() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
+    delivery,
     settings,
     settingsOpen,
     closeSettings,
@@ -240,10 +253,29 @@ export function App() {
   return (
     <main className="flex h-full flex-col">
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border px-4 py-2.5">
-        <StatusBar status={status} address={address} kind={kind} />
+        {delivery ? (
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+            {HAS_SPOOLER && settings?.takeaway_usb ? (
+              <TakeawayStatus />
+            ) : (
+              <p className="text-sm text-muted">
+                {t(HAS_SPOOLER ? 'orders.off' : 'orders.waiting')}
+              </p>
+            )}
+            {settings?.push.channel !== 'bark' && (
+              <span className="text-xs text-muted">{t('orders.local')}</span>
+            )}
+          </div>
+        ) : (
+          <StatusBar status={status} address={address} kind={kind} />
+        )}
         <div className="flex shrink-0 items-center gap-2">
-          {listening && hasReceipts && <TestReceiptButton test={testReceipt} />}
-          {hasReceipts && <ClearButton dialogRef={clearDialogRef} />}
+          {!delivery && listening && hasReceipts && (
+            <TestReceiptButton test={testReceipt} />
+          )}
+          {!delivery && hasReceipts && (
+            <ClearButton dialogRef={clearDialogRef} />
+          )}
           {settings && (
             <IconButton
               ref={settingsButtonRef}
@@ -259,7 +291,8 @@ export function App() {
         </div>
       </header>
       <UpdateBanner />
-      <ListenerFailureHint status={status} />
+      {!delivery && <ListenerFailureHint status={status} />}
+      <OrderTabs active={tab} onChange={setTab} count={orders?.length ?? 0} />
       <p role="status" className="sr-only">
         {announced &&
           t('receipts.printed', {
@@ -270,13 +303,39 @@ export function App() {
       </p>
       {/* overflow-hidden: the closed settings panel waits off-screen to the right. */}
       <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
-        <ReceiptsScreen
-          receipts={receipts}
-          address={address}
-          sound={settings?.sound ?? true}
-          testReceipt={testReceipt}
-          scale={(settings?.zoom ?? 100) / 100}
-        />
+        <div
+          role="tabpanel"
+          id="panel-printer"
+          aria-labelledby="tab-printer"
+          className={
+            delivery ? 'hidden' : 'relative flex min-h-0 flex-1 flex-col'
+          }
+        >
+          <ReceiptsScreen
+            receipts={receipts}
+            address={address}
+            sound={settings?.sound ?? true}
+            testReceipt={testReceipt}
+            scale={(settings?.zoom ?? 100) / 100}
+          />
+        </div>
+        <div
+          role="tabpanel"
+          id="panel-delivery"
+          aria-labelledby="tab-delivery"
+          tabIndex={0}
+          className={
+            delivery
+              ? 'flex min-h-0 flex-1 flex-col overflow-y-auto outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset'
+              : 'hidden'
+          }
+        >
+          <TakeawaysScreen
+            orders={orders}
+            needsSetup={HAS_SPOOLER && !!settings && !settings.takeaway_usb}
+            openSettings={() => setSettingsOpen(true)}
+          />
+        </div>
         {settings && (
           <SettingsPanel
             open={settingsOpen}

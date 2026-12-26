@@ -28,6 +28,25 @@ const en = {
     schema: 'Incompatible fields. Check the tables or use an empty Base.',
     switch: 'Disable before changing app or Base.',
   },
+  orders: {
+    tabs: 'Receipt views',
+    printer: 'Virtual printer',
+    delivery: 'Delivery orders',
+    meituan: 'Meituan ',
+    taobao: 'Taobao ',
+    count: ' (%{count} lines)',
+    number: '%{number}. ',
+    quantity: '【%{quantity} pcs】',
+    empty: 'No delivery orders yet',
+    off: 'Gprinter USB monitoring is off',
+    local: 'Local only. Bark is off.',
+    setup:
+      'Select your Gprinter USB device and enable delivery monitoring in Settings.',
+    openSettings: 'Open settings',
+    waiting:
+      'Items, options and quantities will appear here when a Meituan or Taobao ticket arrives.',
+    review: 'Check item details in the merchant app.',
+  },
   nav: {
     settings: 'Settings',
   },
@@ -83,9 +102,8 @@ const en = {
     takeaway: {
       title: 'Delivery alerts',
       label: 'Monitor the USB receipt printer',
-      hint: 'Requires the selected Gprinter 58MBIII and USBPcap. Sends only the platform, ticket number, items, options and quantities from Meituan and Taobao tickets to Bark. No reprinting.',
+      hint: 'Select a Gprinter 58MBIII and install USBPcap to see delivery orders. Enable Bark for alerts with the ticket number, items, options and quantities. Orders are never reprinted.',
       off: 'Monitoring off',
-      bark: 'Save a Bark destination above first.',
       connecting: 'Checking the printer…',
       driver: 'USBPcapCMD not found. Install USBPcap.',
       missing:

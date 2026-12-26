@@ -241,15 +241,21 @@ retries or offline storage. Failed sends are logged without the URL or receipt.
 **How can I get delivery alerts on Windows?**
 
 1. Keep the merchant apps pointed at the physical printer. Install USBPcap with
-   USBPcapCMD, select the Gprinter 58MBIII USB device (6868:0200) in Settings
-   and save a Bark destination above.
+   USBPcapCMD and select the Gprinter 58MBIII USB device (6868:0200) in Settings.
+   To receive phone alerts, also save a Bark destination.
 2. Enable **Delivery alerts → Monitor the USB receipt printer**. Wait for the
    listening status. Leave the emulator running in the tray. Stop any separate
    monitor using the same USBPcap interface.
-3. Check the next normal order. Expect `（袋鼠来了#17）` for Meituan or
-   `（桃桃来了#1）` for Taobao, with lines like `【A4黑白单面】文件打印 ×8`.
-   The number is the printed pickup sequence. Check the merchant app if the
-   notification asks you to verify the items.
+3. Switch from **Virtual printer** to **Delivery orders**. The delivery tab
+   lists the latest 50 recognized orders in memory, newest first, even if
+   Bark is off or unreachable. Closing to the tray retains them. Quitting
+   clears them. The virtual printer's Clear action only affects its own receipts.
+4. Check the next normal order. A Bark title like `袋鼠来了#20（共2样）`
+   identifies Meituan, pickup number 20 and two product lines. Taobao uses
+   `桃桃来了`. Each line, such as `1、【A4黑白单面】【8个】文件打印`,
+   shows its number, any printed options, quantity and name. Numbering
+   continues across bags. The desktop keeps all parsed lines when the
+   phone summary is shortened. Verify incomplete tickets in the merchant app.
 
 USB monitoring is off by default. The emulator manages a hidden USBPcapCMD
 process for the selected device. Print traffic from all apps sharing that printer

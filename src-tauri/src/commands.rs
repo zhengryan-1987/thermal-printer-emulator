@@ -237,6 +237,11 @@ pub fn get_settings(shared: State<'_, Arc<Shared>>) -> Settings {
 }
 
 #[tauri::command]
+pub(crate) fn get_takeaways(shared: State<'_, Arc<Shared>>) -> Vec<crate::takeaway::Ticket> {
+    lock(&shared.takeaways).snapshot()
+}
+
+#[tauri::command]
 pub fn takeaway_status(shared: State<'_, Arc<Shared>>) -> &'static str {
     *lock(&shared.takeaway_status)
 }

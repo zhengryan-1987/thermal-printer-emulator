@@ -15,7 +15,7 @@ use tokio::time::{sleep, timeout, Instant};
 use windows_sys::Win32::System::JobObjects::*;
 
 use crate::listener::{lock, Shared};
-use crate::push::{Channel, Push};
+use crate::push::Push;
 use device::Device;
 
 const LIMIT: usize = 2 * 1024 * 1024;
@@ -231,7 +231,7 @@ async fn session(shared: &Shared, printer: &str, push: &Push) -> Result<()> {
                         .await.map_err(|_| "failed")?;
                     for order in orders {
                         *lock(&shared.takeaway_status) = "listening";
-                        shared.push.takeaway(&shared.settings, push.clone(), order);
+                        shared.delivery(push.clone(), order);
                     }
                 }
             }
@@ -257,8 +257,8 @@ pub(crate) async fn watch(shared: Arc<Shared>) {
             let s = lock(&shared.settings);
             (s.takeaway_usb, s.printer.clone(), s.push.clone())
         };
-        if !on || push.channel != Channel::Bark {
-            *lock(&shared.takeaway_status) = if on { "bark" } else { "off" };
+        if !on {
+            *lock(&shared.takeaway_status) = "off";
             shared.takeaway_changes.notified().await;
             continue;
         }

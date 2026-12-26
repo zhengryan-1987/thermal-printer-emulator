@@ -96,6 +96,9 @@ context. **Never** log receipt bytes or text: they can carry customer data.
 ## Receipt notifications
 
 `takeaway.rs` recognizes delivery headers and builds bounded item summaries.
+Its session history keeps the newest 50 records, replacing incomplete
+details in place. It contains only the fields used in the delivery tab.
+Track changes by revision so ordinary print jobs never resend this list.
 On Windows `takeaway/usb/device.rs` verifies the selected USBPRINT device,
 hub, address and endpoint. `takeaway/usb.rs` starts USBPcapCMD from a fixed
 Program Files path with a single verified address. A Windows job object

@@ -296,7 +296,11 @@ No USB bytes enter the TCP listener. Ignore images and barcode payloads.
 Meituan verifies the footer or an explicit item count. Taobao uses a separate
 quantity line and a checked total. Move bracketed options in front of each
 name and omit the customer block. On invalid details send a review prompt.
-Deduplicate the last 512 successful alerts by local day and platform title.
+Both paths call `Shared::delivery` to record an order before attempting a push.
+The desktop and Bark use the same item numbers, bracketed options and quantities.
+The title counts product rows across all bags. Only the Bark body is shortened
+to 2048 bytes, at a row boundary. Deduplicate the last 512 successful alerts
+by local day, platform and pickup sequence, independent of the displayed count.
 A later complete copy can replace a review prompt.
 
 Capture::end enqueues nonempty receipt text only on Done. A cut and a clean EOF each finish the open receipt once. The worker skips queued messages whose target changed. In-flight deliveries can finish after disabling.

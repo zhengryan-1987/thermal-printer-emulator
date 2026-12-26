@@ -200,9 +200,7 @@ impl<'a> Capture<'a> {
                 lock(&self.shared.receipts).discard(id);
                 if state == ReceiptState::Done {
                     for order in orders {
-                        self.shared
-                            .push
-                            .takeaway(&self.shared.settings, push.clone(), order);
+                        self.shared.delivery(push.clone(), order);
                     }
                 }
                 self.shared.changed();

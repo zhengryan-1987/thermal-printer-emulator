@@ -6,8 +6,19 @@ import type {
   IListenerStatus,
   IReceiptSummary,
   IReceiptView,
+  ITakeaway,
   ITakeawayStatus,
 } from '@/shared/interfaces/emulator';
+
+export function getTakeaways(): Promise<ITakeaway[]> {
+  return invoke<ITakeaway[]>('get_takeaways');
+}
+
+export function onTakeaways(
+  handler: (tickets: ITakeaway[]) => void,
+): Promise<UnlistenFn> {
+  return listen<ITakeaway[]>('takeaways', (event) => handler(event.payload));
+}
 
 export function getTakeawayStatus(): Promise<ITakeawayStatus> {
   return invoke<ITakeawayStatus>('takeaway_status');

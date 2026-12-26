@@ -26,6 +26,25 @@ const ptBR: TranslationKeys = {
     schema: 'Campos incompatíveis. Confira as tabelas ou use uma Base vazia.',
     switch: 'Desative antes de mudar o aplicativo ou a Base.',
   },
+  orders: {
+    tabs: 'Tipos de recibo',
+    printer: 'Impressora virtual',
+    delivery: 'Pedidos de entrega',
+    meituan: 'Meituan ',
+    taobao: 'Taobao ',
+    count: ' (%{count} linhas)',
+    number: '%{number}. ',
+    quantity: '【%{quantity} un.】',
+    empty: 'Nenhum pedido de entrega',
+    off: 'Monitoramento USB desativado',
+    local: 'Apenas local. Bark desativado.',
+    setup:
+      'Escolha a Gprinter USB e ative o monitoramento de pedidos nas configurações.',
+    openSettings: 'Abrir configurações',
+    waiting:
+      'Os itens, opções e quantidades dos pedidos do Meituan e Taobao aparecerão aqui.',
+    review: 'Confira os itens no aplicativo da loja.',
+  },
   nav: {
     settings: 'Configurações',
   },
@@ -81,9 +100,8 @@ const ptBR: TranslationKeys = {
     takeaway: {
       title: 'Avisos de entrega',
       label: 'Monitorar a impressora USB',
-      hint: 'Requer a Gprinter 58MBIII selecionada e o USBPcap. Envia ao Bark apenas a plataforma, o número da senha, os produtos, as opções e as quantidades do Meituan e Taobao. Sem reimpressão.',
+      hint: 'Selecione a Gprinter 58MBIII e instale o USBPcap para ver os pedidos. Ative o Bark para receber o número, os itens, as opções e as quantidades. Os recibos não são reimpressos.',
       off: 'Monitoramento desativado',
-      bark: 'Salve primeiro um destino do Bark acima.',
       connecting: 'Verificando a impressora…',
       driver: 'USBPcapCMD não encontrado. Instale o USBPcap.',
       missing:

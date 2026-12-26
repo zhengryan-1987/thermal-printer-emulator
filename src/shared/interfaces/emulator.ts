@@ -81,9 +81,16 @@ export type IListenerStatus =
   | { state: 'listening'; port: number }
   | { state: 'failed'; port: number; error: IBindError };
 
+export interface ITakeaway {
+  id: number;
+  received_at: number;
+  platform: 'meituan' | 'taobao';
+  serial: string;
+  items: { number: number; name: string; specs: string; quantity: number }[];
+}
+
 export type ITakeawayStatus =
   | 'off'
-  | 'bark'
   | 'connecting'
   | 'driver'
   | 'missing'
